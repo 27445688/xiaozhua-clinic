@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小爪诊所</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a cosy but serious hand-made game for a vet student
+   IDEA   a vet's kraft clipboard and patient chart pinned on a mint clinic wall; waiting owners are sticky notes
+   PICTURE the patient's hand-drawn portrait on the chart; the chart itself is the play surface
+   COLOUR mint wall #79c4a0, kraft clipboard #c99a5c, paper #fffdf6, graphite ink #2b2b2b, stamp red #e04a3c
+   TYPE   ZCOOL KuaiLe for labels, stamps and numbers + Noto Sans SC for case text
+   LAYOUT laptop: sticky-note waiting room left, clipboard right; phone: one column, waiting room or clipboard */
+:root{color-scheme:light;--wall:#79c4a0;--kraft:#c99a5c;--kraft2:#9c6d33;--paper:#fffdf6;--ink:#2b2b2b;--soft:#5f5a52;--red:#e04a3c;--green:#2e9a62;--blue:#2f6fd0;--note:#ffe27a;--note2:#ffd3db;--note3:#cfe6ff;--hand:"ZCOOL KuaiLe","Noto Sans SC",cursive;--body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--wall) repeating-linear-gradient(90deg,transparent 0 46px,rgba(255,255,255,.13) 46px 49px);color:var(--ink);font:16px/1.6 var(--body);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+#app{height:100%;display:flex;flex-direction:column;max-width:1180px;margin:0 auto}
+#main{flex:1;min-height:0;padding:0 max(12px,2vw) 12px}
+.btn{font:18px/1.1 var(--hand);background:#fff;border:2.5px solid var(--ink);border-radius:14px 20px 12px 18px/18px 12px 20px 14px;padding:11px 18px;min-height:46px;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn:focus-visible,.opt:focus-visible,.row:focus-visible,.tab:focus-visible,.note:focus-visible,.chip:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
+.btn.pri{background:var(--note)}
+.btn.sm{font-size:16px;padding:9px 12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
+#bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px max(12px,2vw)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--paper);border:2.5px solid var(--ink);border-radius:12px 16px 10px 14px;padding:4px 10px;min-height:38px;font:18px/1.2 var(--hand);white-space:nowrap}
+.chip svg{width:20px;height:20px;flex:none}
+.chip.day{background:var(--note)}
+button.chip{cursor:pointer;min-width:44px;justify-content:center}
+#bar .sp{flex:1}
+.clinic{height:100%;display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px}
+.wait{overflow:auto;padding:2px 8px 14px 2px}
+.hd{font:22px/1.2 var(--hand);margin:4px 0 14px}
+.hd small{font-size:16px;opacity:.75}
+.note{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;width:100%;text-align:left;margin:0 0 16px;padding:16px 12px 12px;border:0;background:var(--note);box-shadow:2px 4px 0 rgba(0,0,0,.2);font:15px/1.45 var(--body);cursor:pointer;position:relative;transform:rotate(-.8deg)}
+.note.n1{background:var(--note2);transform:rotate(.7deg)}
+.note.n2{background:var(--note3);transform:rotate(-.3deg)}
+.note::before{content:"";position:absolute;top:-9px;left:50%;width:66px;height:18px;margin-left:-33px;background:rgba(255,255,255,.6);transform:rotate(-3deg)}
+.note .pic svg{width:64px;height:64px;display:block}
+.note b{font:20px/1.2 var(--hand)}
+.br{color:var(--soft);font-size:14px}
+.cp{display:block;margin:4px 0 6px}
+.hurt{display:block;color:var(--red);font:15px/1.3 var(--hand);margin-bottom:4px}
+.pat{display:block;height:10px;border:2px solid var(--ink);border-radius:6px;background:#fff;overflow:hidden}
+.pat i{display:block;height:100%;background:var(--green);transition:width .3s}
+.pat.low i{background:var(--red)}
+.wt{display:block;font-size:13px;color:var(--soft);margin-top:3px}
+.empty{padding:14px;background:rgba(255,253,246,.85);border:2.5px dashed var(--ink);border-radius:14px;text-align:center}
+.empty p{margin:0 0 10px}
+.room{min-height:0;display:flex;flex-direction:column}
+.board{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--kraft);border:3px solid var(--ink);border-radius:18px 22px 16px 20px;padding:28px 10px 10px;position:relative;box-shadow:4px 5px 0 rgba(0,0,0,.22)}
+.clip{position:absolute;top:-12px;left:50%;width:124px;height:36px;margin-left:-62px;background:linear-gradient(#e3e7ea,#99a2a8);border:3px solid var(--ink);border-radius:10px 10px 18px 18px;z-index:3}
+.clip::after{content:"";position:absolute;left:50%;top:6px;width:26px;height:10px;margin-left:-13px;border:3px solid var(--ink);border-radius:8px;background:var(--kraft)}
+.sheet{flex:1;min-height:0;overflow:auto;position:relative;background:var(--paper);border:2.5px solid var(--ink);border-radius:6px;padding:16px 16px 22px}
+.idle{display:grid;place-items:center;text-align:center;color:var(--soft)}
+.idle svg{width:180px;height:auto}
+.pt{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}
+.pt .pic svg{width:96px;height:96px;display:block}
+.pt h2{font:28px/1.1 var(--hand);margin:0}
+.pt h2 small{font:15px var(--body);color:var(--soft)}
+.pt p{margin:2px 0;font-size:14.5px}
+.el{color:var(--soft)}
+.say{margin:12px 0;padding:10px 14px;background:#fff3c8;border:2px solid var(--ink);border-radius:16px 16px 16px 4px;font-size:16px}
+.bud{display:grid;grid-template-columns:auto minmax(60px,1fr);gap:10px;align-items:center;font-size:14px;margin-bottom:4px}
+.bud .pat i{background:var(--kraft2)}
+.tabs{position:sticky;top:0;z-index:2;display:flex;gap:5px;background:var(--paper);padding:8px 0 0;border-bottom:2.5px solid var(--ink)}
+.tab{flex:1;font:17px/1.1 var(--hand);padding:10px 2px;min-height:44px;border:2.5px solid var(--ink);border-bottom:0;border-radius:12px 12px 0 0;background:#eee6d4;cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--note)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;background:transparent;border:0;border-bottom:2px dashed #ddd3bf;padding:11px 4px;font-size:16px;line-height:1.45;cursor:pointer;min-height:50px;align-items:center}
+.row:hover{background:#fff4c4}
+.row small{display:block;font-size:13px;color:var(--soft)}
+.cost{font:15px/1.3 var(--hand);color:var(--soft);white-space:nowrap;text-align:right}
+.row.lock{opacity:.5}
+.row.done{cursor:default}
+.row.done:hover{background:transparent}
+.row.done .q::before{content:"✓ ";color:var(--green);font-weight:700}
+.ans{grid-column:1/-1;margin:4px 0 0;padding:8px 10px;background:#f1f7fd;border-left:4px solid #8fb8de;border-radius:4px;font-size:15.5px}
+em.up,em.dn{font-style:normal;font-weight:700;color:var(--red)}
+em.dn{color:var(--blue)}
+.rec{list-style:none;margin:8px 0 0;padding:0}
+.rec li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:2px dashed #ddd3bf;font-size:15.5px}
+.rec time{font:15px var(--hand);color:var(--soft)}
+.rec b{display:block;font-size:14px}
+.rec .wn{color:var(--red)}
+.act{flex:none;display:flex;gap:8px;padding-top:10px}
+.act .grow{flex:1}
+@media(max-width:860px){.clinic{grid-template-columns:minmax(0,1fr)}.clinic.busy .wait{display:none}.clinic:not(.busy) .room{display:none}}
+@media(min-width:861px){.wb{display:none}}
+@media(max-width:480px){#bar{gap:6px}.chip{font-size:16px;padding:3px 8px;gap:4px;min-height:36px}.chip svg{width:17px;height:17px}.chip .lb{display:none}}
+@media(max-width:420px){.pt{grid-template-columns:76px minmax(0,1fr)}.pt .pic svg{width:76px;height:76px}.sheet{padding:12px 12px 18px}.tab{font-size:15px}}
+#modal{position:fixed;inset:0;z-index:50;background:rgba(28,40,34,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#modal:empty{display:none}
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:18px 24px 16px 22px;box-shadow:5px 6px 0 var(--ink);width:min(560px,100%);max-height:100%;overflow:auto;padding:20px}
+.card h2{font:26px/1.2 var(--hand);margin:4px 0 8px}
+.card ol{padding-left:1.3em;margin:8px 0}
+.card li{margin:6px 0}
+.mut{color:var(--soft);font-size:14.5px;margin:4px 0 10px}
+.fine{color:var(--soft);font-size:13px;margin:14px 0 0}
+@media(max-width:600px){#modal{align-items:flex-end;padding:8px}.card{border-radius:18px 22px 8px 8px;padding:16px}}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;width:100%;background:#fff;border:2.5px solid var(--ink);border-radius:10px 14px 9px 12px;padding:11px 14px;min-height:48px;font-size:16px;line-height:1.45;cursor:pointer}
+.opt.on{background:var(--note);box-shadow:3px 3px 0 var(--ink)}
+.opt.ref{background:#efeadf;color:var(--soft)}
+.opt.ref.on{background:var(--note);color:var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:16px}
+.btns.col{flex-direction:column;align-items:stretch}
+.stamp{display:inline-block;font:26px/1 var(--hand);color:var(--red);border:4px solid currentColor;border-radius:10px;padding:8px 14px;transform:rotate(-6deg)}
+.stamp.ok{color:var(--green)}
+.paper>.stamp{margin:8px 0 4px}
+.rhead{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center}
+.rhead svg{width:110px;height:110px;display:block}
+.story p{margin:8px 0}
+.ledger{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:15px;padding:10px 12px;margin:12px 0;background:#f6f1e6;border:2px dashed #c9bb9e;border-radius:8px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ledger .tot{font-weight:700}
+.expl{padding:12px 14px;background:#eaf6ef;border-left:5px solid var(--green);border-radius:6px;font-size:15.5px}
+.expl h3{font:19px var(--hand);margin:0 0 6px}
+.expl p{margin:6px 0}
+.page{height:100%;overflow:auto;padding:4px 0 28px}
+.paper{background:var(--paper);border:3px solid var(--ink);border-radius:16px 22px 14px 20px;padding:22px;max-width:840px;margin:0 auto;box-shadow:5px 6px 0 rgba(0,0,0,.22)}
+.paper h1{font:clamp(32px,6vw,44px)/1.05 var(--hand);margin:10px 0 6px}
+.paper h2{font:24px/1.2 var(--hand);margin:24px 0 6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:2px dashed #e0d6c2;text-align:left;vertical-align:top}
+th{font:15px var(--hand);color:var(--soft)}
+.tg{display:inline-block;font:14px/1.3 var(--hand);padding:1px 8px;margin:1px 4px 1px 0;border-radius:8px;border:2px solid currentColor;white-space:nowrap}
+.tg.g{color:var(--green)}.tg.r{color:var(--red)}.tg.n{color:var(--soft)}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:10px}
+.item{display:grid;gap:6px;align-content:start;padding:12px;border:2.5px solid var(--ink);border-radius:12px 16px 10px 14px;background:#fff}
+.item.own{background:#e6f5ec}
+.item b{font:19px var(--hand)}
+.item span{font-size:14px;color:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin:14px 0}
+.stat{border:2.5px solid var(--ink);border-radius:12px;padding:10px;background:#fff}
+.stat b{display:block;font:30px/1.1 var(--hand)}
+.stat span{font-size:13px;color:var(--soft)}
+.grade{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.grade .stamp{font-size:84px;padding:6px 22px;border-width:6px}
+details{border-bottom:2px dashed #e0d6c2;padding:4px 0}
+summary{cursor:pointer;padding:9px 0;min-height:44px}
+details p{margin:6px 0;font-size:15.5px}
+.title{height:100%;overflow:auto;display:grid;place-items:center;padding:20px 14px}
+.cover{background:var(--paper);border:3px solid var(--ink);border-radius:18px 26px 16px 24px;box-shadow:6px 7px 0 rgba(0,0,0,.25);max-width:560px;width:100%;padding:18px 22px 22px;text-align:center}
+.cover .pic svg{width:100%;height:auto;display:block}
+.cover h1{font:clamp(48px,13vw,76px)/1.05 var(--hand);margin:6px 0 2px}
+.cover .sub{font:20px var(--hand);color:var(--soft);margin:0 0 16px}
+#toasts{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:min(92vw,460px)}
+.toast{background:var(--paper);border:2.5px solid var(--ink);border-radius:12px;padding:7px 14px;font:16px/1.35 var(--hand);box-shadow:3px 3px 0 var(--ink);animation:pop .25s ease-out;text-align:center}
+.toast.warn,.toast.bad{background:#ffe0da}
+.toast.new{background:var(--note)}
+.toast.time{font-size:15px;padding:3px 10px}
+@keyframes pop{from{transform:translateY(-8px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}.pat i{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="wob" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter></defs></svg>
+<div id="app"><main class="title"><div class="cover"><h1>小爪诊所</h1><p class="sub">正在开门……</p></div></main></div>
+<div id="modal"></div>
+<div id="toasts" aria-live="polite"></div>
+<script>
+// 《小爪诊所》病例与规则数据（单一数据源：游戏和审阅文档都从这里生成）
+
+const HISTORY = [
+  { id: "h_onset", label: "发病多久了？", t: 1 },
+  { id: "h_eat", label: "吃喝情况怎么样？", t: 1 },
+  { id: "h_gi", label: "有没有呕吐、拉肚子？", t: 1 },
+  { id: "h_uri", label: "排尿情况怎么样？", t: 1 },
+  { id: "h_vax", label: "疫苗、驱虫做了吗？", t: 1 },
+  { id: "h_diet", label: "平时吃什么？最近乱吃东西没？", t: 1 },
+  { id: "h_env", label: "最近去过哪、接触过别的动物吗？", t: 1 },
+  { id: "h_med", label: "以前生过什么病、用过什么药？", t: 1 },
+  { id: "h_repro", label: "绝育了吗？发情情况如何？", t: 1 },
+];
+
+const EXAMS = [
+  { id: "p_vital", label: "体温·心率·呼吸", t: 2 },
+  { id: "p_mm", label: "黏膜·CRT·脱水评估", t: 2 },
+  { id: "p_heart", label: "心肺听诊", t: 2 },
+  { id: "p_abd", label: "腹部触诊", t: 3 },
+  { id: "p_head", label: "眼·耳·口腔检查", t: 3 },
+  { id: "p_skin", label: "皮肤被毛·会阴部", t: 2 },
+  { id: "p_ln", label: "体表淋巴结", t: 1 },
+  { id: "p_neuro", label: "神经·步态检查", t: 4 },
+];
+
+const TESTS = [
+  { id: "t_fecal", label: "粪便检查", sub: "直接涂片＋漂浮法", t: 5, cost: 40, eq: null },
+  { id: "t_smear", label: "血涂片镜检", sub: "看血细胞形态和血液寄生虫", t: 6, cost: 50, eq: null },
+  { id: "t_ear", label: "耳道分泌物镜检", sub: "耳垢加矿物油/染色镜检", t: 4, cost: 40, eq: null },
+  { id: "t_skin", label: "皮肤检查", sub: "伍德氏灯＋拔毛/刮片镜检", t: 6, cost: 60, eq: null },
+  { id: "t_snap", label: "传染病快速检测", sub: "犬：CPV/CDV/CCV　猫：FPV/FeLV/FIV", t: 10, cost: 150, eq: null },
+  { id: "t_pl", label: "胰腺炎快检", sub: "cPL / fPL", t: 10, cost: 200, eq: null },
+  { id: "t_fluid", label: "体腔穿刺·积液分析", sub: "含李凡他试验", t: 8, cost: 120, eq: null },
+  { id: "t_cbc", label: "血常规", sub: "", t: 8, cost: 100, eq: "cbc" },
+  { id: "t_chem", label: "血液生化＋电解质", sub: "含血糖、果糖胺、TT4、胆碱酯酶等加测", t: 12, cost: 280, eq: "chem" },
+  { id: "t_ua", label: "尿液分析", sub: "尿试纸＋尿比重＋尿沉渣", t: 6, cost: 80, eq: "ua" },
+  { id: "t_xray", label: "X光（DR）", sub: "", t: 10, cost: 220, eq: "xray" },
+  { id: "t_us", label: "腹部B超", sub: "", t: 15, cost: 260, eq: "us" },
+];
+
+const EQUIP = [
+  { id: "cbc", name: "血细胞分析仪", price: 1200, desc: "解锁「血常规」" },
+  { id: "ua", name: "尿液分析套装", price: 600, desc: "尿试纸＋折射仪＋离心机，解锁「尿液分析」" },
+  { id: "chem", name: "生化分析仪", price: 2400, desc: "解锁「血液生化＋电解质」" },
+  { id: "xray", name: "DR数字X光机", price: 3200, desc: "解锁「X光」" },
+  { id: "us", name: "B超机", price: 3800, desc: "解锁「腹部B超」" },
+  { id: "sofa", name: "候诊区沙发＋饮水机", price: 800, desc: "候诊的主人耐心 +40%" },
+  { id: "assist", name: "聘请化验助理", price: 1800, desc: "化验和影像耗时减半" },
+];
+
+const DEFAULTS = {
+  hist: "没太注意，好像跟平时差不多。",
+  vital: {
+    dog: "T 38.6℃，HR 100次/分，RR 24次/分",
+    cat: "T 38.5℃，HR 180次/分，RR 28次/分",
+    rabbit: "T 39.0℃，HR 220次/分，RR 50次/分",
+  },
+  p_mm: "黏膜粉红，CRT＜2秒，未见明显脱水",
+  p_heart: "心音节律规整，未闻杂音；肺音清晰",
+  p_abd: "腹部柔软，无明显疼痛，未触及异常团块",
+  p_head: "眼、耳、口腔未见明显异常",
+  p_skin: "被毛有光泽，皮肤及会阴部未见明显病变",
+  p_ln: "体表淋巴结未见肿大",
+  p_neuro: "意识清醒，步态正常，姿势反应正常",
+  t_fecal: "未见寄生虫虫卵、卵囊及其他异常",
+  t_smear: "红细胞、白细胞形态大致正常，未见血液寄生虫",
+  t_ear: "少量耵聍，未见螨虫，马拉色菌和细菌未见明显增多",
+  t_skin: "伍德氏灯阴性；镜检未见螨虫及真菌孢子",
+  t_snap: {
+    dog: "CPV（－）　CDV（－）　CCV（－）",
+    cat: "FPV（－）　FeLV（－）　FIV（－）",
+  },
+  t_pl: "在参考范围内（阴性）",
+  t_fluid: "未探及明显积液，穿刺未抽出液体",
+  t_cbc: "各项在参考范围内",
+  t_chem: "各项在参考范围内",
+  t_ua: "尿比重、尿试纸及沉渣未见明显异常",
+  t_xray: "未见明显异常",
+  t_us: "未见明显异常",
+};
+
+// 每天的出场顺序（arrive 为到店时刻，单位：分钟，540 = 9:00）
+const DAYS = [
+  { day: 1, cases: ["c01", "c02"] },
+  { day: 2, cases: ["c05", "c03", "c04"] },
+  { day: 3, cases: ["c07", "c08", "c06"] },
+  { day: 4, cases: ["c09", "c11", "c10"] },
+  { day: 5, cases: ["c14", "c15", "c13", "c12"] },
+];
+
+const CASES = [
+  // ───────────── 第1天 ─────────────
+  {
+    id: "c01", day: 1, arrive: 540,
+    name: "豆豆", species: "dog", breed: "金毛幼犬", age: "3月龄", sex: "公·未绝育", weight: "6.2kg",
+    look: { sp: "dog", fur: "#e8b665", light: "#f6dcae", ear: "floppy", extra: ["puppy"] },
+    owner: "大学生小陈", patience: 100, budget: 600,
+    complaint: "医生，豆豆昨天开始吐，今天拉的便便是红的，还特别臭，一直趴着不动……",
+    hist: {
+      h_onset: "昨天早上开始吐的，吐了五六次，今天开始拉血便。",
+      h_eat: "从昨天起什么都不吃了，喝点水也会吐。",
+      h_gi: "吐的是黄水和白沫；拉的是番茄酱一样的稀便，腥臭得不行。",
+      h_uri: "尿少了，颜色有点黄。",
+      h_vax: "买回来两周，宠物店说打过一针，后面的还没去打。驱虫……好像没做。",
+      h_diet: "就吃狗粮，没乱吃东西。",
+      h_env: "前几天带它去小区楼下玩过，那边狗挺多的。",
+      h_med: "昨天自己喂了点益生菌，没用。",
+      h_repro: "还小呢，没绝育。",
+    },
+    pe: {
+      p_vital: "T 39.8℃，HR 168次/分，RR 36次/分",
+      p_mm: "黏膜干燥、略苍白，CRT约2.5秒，皮肤弹性下降，脱水约8%",
+      p_heart: "心音快而弱；肺音清晰",
+      p_abd: "腹部紧张，触诊有疼痛反应，肠管内有液体和气体感",
+      p_head: "眼鼻无分泌物，口腔黏膜干",
+      p_neuro: "精神沉郁，但意识清楚，可站立",
+    },
+    tests: {
+      t_snap: "CPV（＋）　CDV（－）　CCV（－）",
+      t_fecal: "未见虫卵；可见大量红细胞",
+      t_cbc: "WBC 2.1×10⁹/L↓↓（白细胞显著减少，中性粒细胞和淋巴细胞均减少）；HCT 38%",
+      t_chem: "GLU 3.0 mmol/L↓，K⁺ 3.1 mmol/L↓，ALB 22 g/L↓",
+      t_xray: "肠管弥漫性充气、积液，未见异物影及“阶梯状”梗阻征象",
+      t_us: "小肠肠壁增厚、蠕动减弱，肠腔积液，未见异物",
+    },
+    key: ["t_snap", "t_cbc"],
+    dx: ["犬细小病毒病", "犬冠状病毒感染", "犬瘟热", "钩虫病", "消化道异物", "出血性胃肠炎（AHDS）"],
+    tx: [
+      { text: "隔离住院；静脉输液纠正脱水和低糖低钾；止吐（马罗匹坦）、广谱抗生素防继发感染；呕吐控制后尽早少量喂食", grade: "best", fee: 1600 },
+      { text: "隔离；皮下补液＋止吐＋抗生素，回家护理，每天回来复诊", grade: "ok", fee: 600 },
+      { text: "口服益生菌和止泻药，回家观察", grade: "wrong", fee: 100 },
+      { text: "立即补打细小疫苗，增强免疫力", grade: "harm", fee: 80 },
+    ],
+    explain: "幼犬＋免疫不全＋呕吐、腥臭血便＋发热＋白细胞显著减少，CPV快检阳性可确诊。治疗核心是积极支持（补液、纠正低糖低钾、止吐、防继发感染），并严格隔离消毒（细小病毒在环境中可存活数月，需用含氯消毒剂）。呕吐控制后尽早少量肠内营养有助于肠黏膜修复。发病期间接种疫苗没有治疗作用。",
+  },
+  {
+    id: "c02", day: 1, arrive: 570,
+    name: "橘子", species: "cat", breed: "中华田园猫（橘猫）", age: "4月龄", sex: "母·未绝育", weight: "1.8kg",
+    look: { sp: "cat", fur: "#f0a352", light: "#fbe1bf", extra: ["stripes", "kitten"] },
+    owner: "上班族王女士", patience: 75, budget: 300,
+    complaint: "它老是甩头，用后脚挠耳朵，耳朵后面都挠破了，耳朵里黑乎乎的。",
+    hist: {
+      h_onset: "领养回来一个多礼拜就这样了，越来越严重。",
+      h_eat: "吃喝都挺好的。",
+      h_vax: "救助站说打过一针猫三联，没做过体外驱虫。",
+      h_env: "上个月从救助站领养的。家里还有一只大猫，最近好像也开始挠耳朵。",
+      h_med: "我拿棉签给它掏过，掏出来一堆黑渣子。",
+      h_repro: "还小，没绝育。",
+    },
+    pe: {
+      p_vital: "T 38.6℃，HR 190次/分，RR 30次/分",
+      p_head: "双侧外耳道大量黑褐色、干燥易碎的咖啡渣样耳垢；耳廓内侧轻度红肿；摸耳朵时出现明显的耳—后肢搔抓反射",
+      p_skin: "双耳后方及颈部有搔抓造成的线状结痂和脱毛",
+      p_ln: "下颌淋巴结轻度肿大",
+    },
+    tests: {
+      t_ear: "耳垢加矿物油镜检：见大量白色、会爬动的螨虫成虫（足较长，末端有吸盘）及虫卵；少量球菌，马拉色菌未见明显增多",
+      t_skin: "伍德氏灯阴性；耳后刮片未见螨虫，未见真菌孢子",
+    },
+    key: ["t_ear"],
+    dx: ["耳痒螨病（耳螨）", "马拉色菌性外耳炎", "细菌性外耳炎", "猫背肛螨病（疥螨）", "皮肤真菌病", "耳血肿"],
+    tx: [
+      { text: "清洁耳道；用猫用的含杀螨成分外用驱虫滴剂（如塞拉菌素、莫昔克丁＋吡虫啉）；家里同住的大猫一起治疗，清洁环境", grade: "best", fee: 220 },
+      { text: "清洁耳道，用含杀螨成分的滴耳液，2–3周后复查", grade: "ok", fee: 150 },
+      { text: "口服抗生素＋消炎滴耳液", grade: "wrong", fee: 120 },
+      { text: "用家里狗狗用的含氯菊酯的驱虫滴剂点一下", grade: "harm", fee: 0 },
+    ],
+    explain: "黑褐色咖啡渣样耳垢＋剧痒＋耳—后肢搔抓反射，是耳痒螨（Otodectes cynotis）的典型表现，耳垢镜检见螨即可确诊。耳螨传染性强，同住的猫狗要一起治疗，否则容易反复。注意：氯菊酯（permethrin）对猫有剧毒，犬用驱虫药不能给猫用。",
+  },
+
+  // ───────────── 第2天 ─────────────
+  {
+    id: "c05", day: 2, arrive: 540,
+    name: "棉花", species: "cat", breed: "中华田园猫（白猫）", age: "7月龄", sex: "母·未绝育", weight: "3.0kg",
+    look: { sp: "cat", fur: "#fbf7ee", light: "#ffffff", extra: ["kitten", "patchy"] },
+    owner: "学生小林", patience: 110, budget: 400,
+    complaint: "棉花头上和耳朵边掉毛了，一块一块圆圆的，还有皮屑。最近我胳膊上也长了几个红圈圈，好痒……",
+    hist: {
+      h_onset: "两三周了，脱毛的地方越来越多。",
+      h_eat: "吃喝都正常。",
+      h_vax: "打过两针疫苗，体内外驱虫都做过。",
+      h_env: "一个月前从网上买的，到家没多久就开始掉毛。",
+      h_med: "自己给它抹过一点皮炎平（含激素的药膏），好像更严重了。",
+      h_repro: "还没绝育。",
+    },
+    pe: {
+      p_skin: "头顶、耳缘和前肢有多处圆形脱毛斑，直径1–2厘米，表面有灰白色鳞屑，边缘有断毛；瘙痒轻微",
+      p_head: "耳廓边缘脱毛、有皮屑；耳道清洁",
+    },
+    tests: {
+      t_skin: "伍德氏灯：病变区毛干呈苹果绿色荧光；拔毛镜检（加KOH）：毛干周围包绕大量小圆形关节孢子；皮肤刮片未见螨虫",
+    },
+    key: ["t_skin"],
+    dx: ["皮肤真菌病（犬小孢子菌）", "耳螨病", "跳蚤过敏性皮炎", "细菌性脓皮病", "嗜酸性肉芽肿复合征", "落叶型天疱疮"],
+    tx: [
+      { text: "全身用抗真菌药（伊曲康唑）＋外用（石硫合剂药浴或咪康唑/氯己定香波）；环境彻底清洁消毒；告诉主人这是人畜共患病，手臂的皮损要去看皮肤科；每2–4周复查，真菌培养连续阴性才停药", grade: "best", fee: 600 },
+      { text: "剃毛，局部涂抗真菌药膏，回家观察", grade: "ok", fee: 150 },
+      { text: "注射长效抗生素", grade: "wrong", fee: 150 },
+      { text: "继续外用激素药膏止痒", grade: "harm", fee: 50 },
+    ],
+    explain: "幼猫＋新到家＋圆形脱毛、鳞屑＋主人手臂出现环形红斑，高度怀疑皮肤真菌病。约一半的犬小孢子菌在伍德氏灯下发苹果绿荧光，拔毛镜检见孢子包绕毛干可以确诊，真菌培养是金标准。这是人畜共患病，治疗要“全身＋局部＋环境”三管齐下；外用激素会让感染加重。",
+  },
+  {
+    id: "c03", day: 2, arrive: 555, crit: 50,
+    worsen: "大福的叫声越来越弱，趴着不怎么动了……",
+    name: "大福", species: "cat", breed: "英国短毛猫", age: "3岁", sex: "公·已绝育", weight: "6.4kg",
+    look: { sp: "cat", fur: "#9eabb8", light: "#c9d2db", extra: ["round"] },
+    owner: "程序员李先生", patience: 70, budget: 1200,
+    complaint: "它从昨晚开始一直进猫砂盆，蹲很久就尿出几滴，有时候带血，还一直舔下面、叫得很惨。今天早上吐了。",
+    hist: {
+      h_onset: "昨晚开始频繁跑猫砂盆，到现在快一天了，今天早上开始基本没看到尿团。",
+      h_eat: "今天一口没吃，水也不怎么喝。",
+      h_gi: "今天早上吐了两次，吐的是黄水。",
+      h_uri: "猫砂盆里只有很小的几块湿的，有点粉红色。",
+      h_diet: "一直吃干粮，它不太爱喝水。",
+      h_env: "最近家里在装修，挺吵的。",
+      h_med: "去年也尿过一次血，喂了点药就好了。",
+      h_repro: "一岁的时候绝育的。",
+    },
+    pe: {
+      p_vital: "T 37.4℃（偏低），HR 140次/分（对猫来说偏慢），RR 40次/分",
+      p_heart: "心率偏慢，节律不齐；肺音清晰",
+      p_mm: "黏膜稍苍白，CRT 2.5秒，脱水约6%",
+      p_abd: "后腹部摸到一个网球大小、坚硬、张力很高的膀胱，一按猫就痛叫，挤压不出尿",
+      p_skin: "会阴部被毛被舔湿；阴茎头充血发紫",
+      p_neuro: "精神沉郁，反应迟钝",
+    },
+    tests: {
+      t_chem: "BUN 42 mmol/L↑↑，CREA 680 μmol/L↑↑，K⁺ 7.9 mmol/L↑↑（严重高钾），iCa偏低",
+      t_ua: "（膀胱穿刺采样）尿比重1.045，潜血＋＋＋，蛋白＋，镜检见大量红细胞和少量鸟粪石（磷酸铵镁）结晶，未见细菌",
+      t_cbc: "应激性白细胞象；HCT 46%（略偏高，提示脱水）",
+      t_xray: "膀胱高度膨大；尿道内未见明显高密度结石影（可能是尿道栓子）",
+      t_us: "膀胱高度充盈，膀胱壁增厚，腔内可见点状沉积物回声；双肾轻度肾盂扩张",
+    },
+    key: ["p_abd", "t_xray", "t_us"],
+    dx: ["尿道阻塞（猫下泌尿道疾病）", "猫特发性膀胱炎（非阻塞性）", "细菌性膀胱炎", "便秘／巨结肠", "原发性急性肾损伤", "糖尿病"],
+    tx: [
+      { text: "立即稳定：静脉输液，处理高钾（葡萄糖酸钙护心、胰岛素＋葡萄糖降钾），心电监护；镇静镇痛下导尿解除阻塞并留置导尿管；之后增加饮水、换湿粮/处方粮、减少应激", grade: "best", fee: 2200 },
+      { text: "镇静后直接导尿解除阻塞，皮下补液后回家", grade: "ok", fee: 900 },
+      { text: "开消炎止痛药和处方粮，回家多喝水观察", grade: "wrong", fee: 300 },
+      { text: "注射利尿剂（呋塞米）促进排尿", grade: "harm", fee: 100 },
+    ],
+    explain: "公猫频繁蹲盆却几乎没尿＋膀胱大而硬、挤不出尿＝尿道阻塞，是急症！阻塞超过24–48小时会出现肾后性氮质血症和高钾血症，高钾可导致心率变慢、心律失常甚至心脏骤停（体检时心率慢、体温低都是危险信号）。处理顺序：先稳定（护心、降钾、补液），再在镇静下解除阻塞。阻塞时禁用利尿剂。",
+  },
+  {
+    id: "c04", day: 2, arrive: 585,
+    name: "可乐", species: "dog", breed: "比格犬", age: "4岁", sex: "公·已绝育", weight: "12kg",
+    look: { sp: "dog", fur: "#c98a4b", light: "#fbf5ea", ear: "floppy", extra: ["beagle"] },
+    owner: "户外爱好者赵先生", patience: 100, budget: 700,
+    complaint: "可乐这两天没精神，不爱吃饭，今天早上尿出来的尿是酱油色的！",
+    hist: {
+      h_onset: "大概三四天前开始蔫的，今天尿是深褐色的。",
+      h_eat: "吃得很少，水还喝。",
+      h_gi: "没吐，便便正常。",
+      h_uri: "尿量差不多，就是颜色像浓茶、像酱油。",
+      h_vax: "疫苗都打了，体内驱虫有做，体外驱虫好久没做了。",
+      h_diet: "就吃狗粮，没吃洋葱大葱什么的。",
+      h_env: "上周末带它去山里露营了，回来在它身上摘了好几只蜱虫（草爬子）。",
+      h_med: "没吃过药。",
+      h_repro: "绝育了。",
+    },
+    pe: {
+      p_vital: "T 40.1℃，HR 140次/分，RR 40次/分",
+      p_mm: "口腔黏膜苍白并带黄染，巩膜轻度黄染，CRT 2秒",
+      p_heart: "心率快，左侧可闻轻度收缩期杂音（贫血性杂音）；肺音清晰",
+      p_abd: "脾脏触诊肿大",
+      p_skin: "耳廓和趾间有几处蜱虫叮咬后的小结痂，还找到1只吸饱血的蜱",
+      p_ln: "下颌、腘淋巴结轻度肿大",
+    },
+    tests: {
+      t_smear: "红细胞内可见多个小型环形／椭圆形虫体，部分红细胞内有2个虫体；可见少量球形红细胞",
+      t_cbc: "HCT 18%↓↓（中重度贫血），网织红细胞升高（再生性），PLT 35×10⁹/L↓↓（严重血小板减少），WBC正常",
+      t_chem: "TBIL 45 μmol/L↑，ALT轻度升高，BUN、CREA正常",
+      t_ua: "尿色深褐，潜血＋＋＋（血红蛋白尿），胆红素＋＋，镜检红细胞很少",
+      t_xray: "脾影稍大，余未见明显异常",
+      t_us: "脾脏弥漫性肿大，回声均匀；肝脏轻度肿大",
+    },
+    key: ["t_smear"],
+    dx: ["犬巴贝斯虫病", "原发性免疫介导性溶血性贫血（IMHA）", "钩端螺旋体病", "洋葱／大葱中毒", "犬埃利希体病", "急性胆管肝炎"],
+    tx: [
+      { text: "抗巴贝斯虫治疗（小型吉氏巴贝斯虫推荐阿托伐醌＋阿奇霉素；大型虫可用咪唑苯脲/三氮脒）＋补液等支持治疗，严重贫血时输血；彻底体外驱虫防蜱", grade: "best", fee: 1400 },
+      { text: "注射一次三氮脒（贝尼尔），回家观察，做好体外驱虫", grade: "ok", fee: 500 },
+      { text: "按溶血性贫血用泼尼松免疫抑制，不抗虫", grade: "wrong", fee: 400 },
+      { text: "开补铁剂和维生素，回家多吃肉补血", grade: "wrong", fee: 150 },
+    ],
+    explain: "露营＋蜱虫叮咬史＋发热＋血红蛋白尿（酱油色尿，尿潜血强阳性但镜检红细胞少）＋黄疸＋贫血＋血小板减少，是巴贝斯虫病的典型组合，血涂片见红细胞内虫体即可确诊。国内常见的小型吉氏巴贝斯虫单用三氮脒容易复发，三氮脒安全范围窄，过量会引起神经症状。要和原发性IMHA鉴别（巴贝斯虫本身也会诱发继发性免疫介导溶血）。",
+  },
+
+  // ───────────── 第3天 ─────────────
+  {
+    id: "c07", day: 3, arrive: 540,
+    name: "毛毛", species: "dog", breed: "迷你雪纳瑞", age: "8岁", sex: "母·已绝育", weight: "9.5kg",
+    look: { sp: "dog", fur: "#9c9c9c", light: "#e4e4e4", ear: "fold", extra: ["beard"] },
+    owner: "退休的刘大爷", patience: 120, budget: 900,
+    complaint: "毛毛前天跟我们吃了顿火锅，捡了不少肥肉，昨天开始吐，蜷着不动，肚子一碰就叫。",
+    hist: {
+      h_onset: "昨天中午开始吐的。",
+      h_eat: "不吃东西，喝水还会吐。",
+      h_gi: "吐了四五次，是黄色的水；今天拉了一次稀的，看着油亮。",
+      h_uri: "尿正常。",
+      h_vax: "都打了。",
+      h_diet: "我们老两口平时爱给它吃点肉，前天吃火锅，它吃了好几块肥牛和肥肠。骨头没给。",
+      h_med: "两年前也这么吐过一次，打了几天针好了。",
+      h_repro: "早就绝育了。",
+    },
+    pe: {
+      p_vital: "T 39.4℃，HR 140次/分，RR 32次/分",
+      p_mm: "黏膜稍干，脱水约6%",
+      p_abd: "前腹部（右上腹）触诊明显疼痛，腹肌紧张；狗常摆出前肢趴下、后躯抬高的“祈祷姿势”；未触及异物或团块",
+      p_skin: "体况评分7/9，偏胖",
+    },
+    tests: {
+      t_pl: "cPL（犬胰腺特异性脂肪酶）快检：异常（阳性）",
+      t_cbc: "WBC 21×10⁹/L↑，中性粒细胞升高",
+      t_chem: "ALP、ALT轻度升高；TG 4.5 mmol/L↑，CHOL升高，血清呈乳糜样；淀粉酶、脂肪酶升高（参考意义有限）；GLU轻度升高；BUN、CREA正常",
+      t_us: "胰腺增大、回声减低，周围脂肪回声增强，少量游离腹水；十二指肠壁增厚",
+      t_xray: "前腹部细节模糊、对比度下降，十二指肠位置稍偏移；未见异物及梗阻征象",
+    },
+    key: ["t_pl", "t_us"],
+    dx: ["急性胰腺炎", "小肠异物梗阻", "急性胃肠炎（饮食不当）", "胆囊黏液囊肿／胆囊炎", "糖尿病酮症酸中毒", "肾上腺皮质功能减退（艾迪森病）"],
+    tx: [
+      { text: "静脉输液，充分镇痛（如丁丙诺啡/布托啡诺），止吐（马罗匹坦）；呕吐控制后尽早少量喂低脂食物，长期低脂饮食", grade: "best", fee: 1800 },
+      { text: "禁食禁水2–3天＋静脉输液＋止吐＋镇痛", grade: "ok", fee: 1500 },
+      { text: "开开胃药和益生菌，回家吃点清淡的", grade: "wrong", fee: 120 },
+      { text: "灌高脂营养膏补充体力", grade: "harm", fee: 100 },
+    ],
+    explain: "中老年、超重的迷你雪纳瑞（高脂血症好发品种）＋高脂饮食诱因＋呕吐＋前腹痛（祈祷姿势），首先考虑急性胰腺炎。cPL特异性较好，B超见胰腺低回声肿大、周围脂肪高回声可以支持诊断；传统的淀粉酶、脂肪酶意义有限。治疗以补液、镇痛、止吐为核心；现在的观点倾向于呕吐控制后尽早肠内营养，而不是长时间禁食。",
+  },
+  {
+    id: "c08", day: 3, arrive: 560,
+    name: "香肠", species: "dog", breed: "腊肠犬", age: "5岁", sex: "公·已绝育", weight: "7.5kg",
+    look: { sp: "dog", fur: "#b0613a", light: "#d99b74", ear: "floppy", extra: ["long"] },
+    owner: "白领周小姐", patience: 90, budget: 900,
+    complaint: "香肠昨晚从沙发上跳下来叫了一声，今天早上后腿就软了，走路一摇一晃，背也弓着，一抱就叫。",
+    hist: {
+      h_onset: "昨晚跳沙发之后，今天早上明显加重了。",
+      h_eat: "吃得少了一点。",
+      h_gi: "没有吐，也没拉肚子。",
+      h_uri: "今天早上尿过一次，量正常。",
+      h_vax: "都按时做了。",
+      h_med: "去年有一次背疼，休息几天好了。",
+      h_repro: "绝育了。",
+    },
+    pe: {
+      p_vital: "T 38.8℃，HR 120次/分（疼的时候更快），RR 30次/分",
+      p_neuro: "后肢共济失调、轻瘫，能站但走路摇晃，有时脚背着地；后肢本体感觉（翻脚掌）消失；后肢脊髓反射正常或亢进；深痛觉存在；前肢正常。胸腰段（T12–L1附近）触压明显疼痛",
+      p_abd: "腹部紧张（因背痛弓背），未触及异常；膀胱中等充盈，可挤压排尿",
+    },
+    tests: {
+      t_xray: "T12–T13椎间隙变窄，椎间孔变小、模糊，相邻椎间隙可见钙化的椎间盘；未见骨折、脱位",
+    },
+    key: ["p_neuro"],
+    dx: ["胸腰段椎间盘突出（IVDD）", "纤维软骨栓塞（FCE）", "脊柱骨折／脱位", "髋关节发育不良", "前十字韧带断裂", "低钾血症性肌病"],
+    tx: [
+      { text: "严格笼养限制活动4–6周（不跳不爬楼梯），镇痛（加巴喷丁＋阿片类或NSAIDs），密切监测神经功能；一旦恶化或失去深痛觉，立即转诊做MRI/CT和手术", grade: "best", fee: 800 },
+      { text: "立即转诊做MRI评估，必要时手术减压", grade: "ok", fee: 200 },
+      { text: "多带它运动，锻炼后腿肌肉，配合按摩", grade: "wrong", fee: 100 },
+      { text: "糖皮质激素和非甾体抗炎药一起大剂量使用", grade: "harm", fee: 200 },
+    ],
+    explain: "软骨营养障碍品种（腊肠、柯基、法斗等）＋跳跃诱因＋背痛＋后肢共济失调、本体感觉消失而前肢正常，病变定位在T3–L3脊髓节段，首先考虑胸腰段椎间盘突出。深痛觉有没有，是判断预后和是否需要急诊手术的关键。X光只能提示（椎间隙变窄、椎间盘钙化），确诊靠MRI/CT。FCE通常不痛、多为单侧。激素和NSAIDs同时用会导致严重胃肠溃疡甚至穿孔，属于禁忌。",
+  },
+  {
+    id: "c06", day: 3, arrive: 580, crit: 90,
+    worsen: "馒头又吐了一次，肚子看着更胀了……",
+    name: "馒头", species: "dog", breed: "柯基", age: "2岁", sex: "公·未绝育", weight: "13kg",
+    look: { sp: "dog", fur: "#e59a4f", light: "#fbf3e6", ear: "pointy", extra: ["corgi"] },
+    owner: "退休的张阿姨", patience: 90, budget: 1000,
+    complaint: "馒头从昨天下午开始吐，吃什么吐什么，今天连喝水都吐，肚子好像疼，不让摸。",
+    hist: {
+      h_onset: "昨天下午开始吐，到现在吐了不下十次。",
+      h_eat: "一口都不吃了，喝水也吐。",
+      h_gi: "一开始吐的是没消化的狗粮，后来是黄绿色的水。从昨天到现在没拉过便便。",
+      h_uri: "尿少。",
+      h_vax: "疫苗驱虫都按时做了。",
+      h_diet: "前天家里吃水蜜桃，桃核扔在垃圾桶里，后来垃圾桶被翻了……不知道它吃没吃。",
+      h_med: "没用过药。",
+      h_repro: "没绝育。",
+    },
+    pe: {
+      p_vital: "T 39.2℃，HR 130次/分，RR 30次/分",
+      p_mm: "黏膜偏干，CRT 2秒，脱水约7%",
+      p_abd: "中腹部触诊明显疼痛，隐约能摸到一段增粗、紧张的肠管，前段肠管胀气",
+    },
+    tests: {
+      t_xray: "小肠多段扩张、积气积液，呈“阶梯状”排列（直径超过正常2倍以上）；中腹部可见一个约3cm的椭圆形、密度略高的影，其后肠管空虚",
+      t_us: "空肠内见一强回声伴声影的异物，近端肠管扩张积液、蠕动先亢进后减弱，远端肠管空虚",
+      t_cbc: "WBC 18×10⁹/L↑（轻度升高），HCT 52%↑（血液浓缩）",
+      t_chem: "K⁺ 3.2 mmol/L↓，Cl⁻ 95 mmol/L↓（低钾低氯），其余基本正常",
+    },
+    key: ["t_xray", "t_us"],
+    dx: ["小肠异物梗阻", "急性胰腺炎", "犬细小病毒病", "肠套叠", "急性胃肠炎（饮食不当）", "胃扩张-扭转"],
+    tx: [
+      { text: "静脉输液纠正脱水和低钾低氯，镇痛；尽快剖腹探查，肠切开取出异物，检查肠管活力（坏死就做肠切除吻合）", grade: "best", fee: 3500 },
+      { text: "输液稳定后，转诊到有外科条件的医院手术", grade: "ok", fee: 300 },
+      { text: "催吐，让它把东西吐出来", grade: "wrong", fee: 100 },
+      { text: "灌服石蜡油＋胃肠动力药（甲氧氯普胺），等它自己排出来", grade: "harm", fee: 150 },
+    ],
+    explain: "急性频繁呕吐＋停止排便＋腹痛＋可疑误食史，首先要排除消化道梗阻。X光见小肠“阶梯状”扩张、远端空虚，B超见带声影的异物，可以确诊机械性梗阻。完全梗阻时禁用促胃肠动力药；异物已经进入小肠，催吐没用。桃核等硬质果核是国内犬肠梗阻的常见原因。",
+  },
+
+  // ───────────── 第4天 ─────────────
+  {
+    id: "c09", day: 4, arrive: 540,
+    name: "布丁", species: "cat", breed: "布偶猫", age: "10月龄", sex: "公·已绝育", weight: "3.2kg",
+    look: { sp: "cat", fur: "#efe7d8", light: "#ffffff", extra: ["points", "blueeye"] },
+    owner: "刘女士", patience: 100, budget: 1500,
+    complaint: "布丁最近肚子越来越大，人却越来越瘦，摸背上全是骨头。反反复复发烧，打了好几次消炎针都没用。",
+    hist: {
+      h_onset: "大概三周前开始没精神，肚子是这一周明显大起来的。",
+      h_eat: "吃得越来越少。",
+      h_gi: "偶尔软便，没怎么吐。",
+      h_vax: "三联疫苗打完了，驱虫也做了。",
+      h_env: "四个月前从猫舍买的，猫舍里猫很多。一个月前刚做了绝育，还搬了家。",
+      h_med: "在别的医院打了一周头孢，烧退了又反复。",
+      h_repro: "一个月前绝育的。",
+    },
+    pe: {
+      p_vital: "T 39.8℃，HR 200次/分，RR 40次/分",
+      p_mm: "黏膜稍苍白，轻度黄染",
+      p_heart: "心音节律正常，未闻杂音；肺音清晰",
+      p_abd: "腹部膨大，冲击触诊有明显液体波动感，未触及明确团块",
+      p_head: "眼前房清亮，未见葡萄膜炎表现",
+      p_skin: "被毛粗乱无光，体况评分3/9（偏瘦），脊柱和骨盆明显",
+      p_ln: "体表淋巴结未见明显肿大",
+    },
+    tests: {
+      t_fluid: "腹腔穿刺抽出淡黄色、黏稠、能拉丝的液体；总蛋白58 g/L（高），有核细胞少（以中性粒细胞和巨噬细胞为主）；李凡他（Rivalta）试验阳性",
+      t_cbc: "淋巴细胞减少，中性粒细胞增多，轻度非再生性贫血（HCT 24%）",
+      t_chem: "TP 92 g/L↑，ALB 20 g/L↓，GLOB 72 g/L↑，A/G＝0.28（＜0.4）；TBIL轻度升高",
+      t_us: "腹腔大量游离液体；肠系膜淋巴结肿大；肝、肾、肠管未见明确占位",
+      t_xray: "腹部细节消失，呈“毛玻璃”样（腹水）；胸腔未见积液，心影正常",
+    },
+    key: ["t_fluid", "t_chem"],
+    dx: ["猫传染性腹膜炎（湿性FIP）", "充血性心力衰竭（腹水）", "低白蛋白血症（肠病／肝病）", "腹腔淋巴瘤", "细菌性腹膜炎", "猫泛白细胞减少症"],
+    tx: [
+      { text: "跟主人说清病情和预后；抗病毒治疗（如GS-441524类核苷类似物，规范疗程约12周）＋支持治疗（必要时少量放腹水、营养支持），定期复查血常规、球蛋白、A/G", grade: "best", fee: 3000 },
+      { text: "少量放腹水＋支持治疗，和主人沟通预后后居家护理", grade: "ok", fee: 600 },
+      { text: "继续换更高级的抗生素", grade: "wrong", fee: 300 },
+      { text: "反复大量放腹水，直到抽干为止", grade: "harm", fee: 400 },
+    ],
+    explain: "幼年（＜2岁）＋纯种＋多猫环境来源＋近期应激（绝育、搬家）＋抗生素无效的反复发热＋高蛋白、黏稠的腹水（李凡他阳性）＋高球蛋白、A/G＜0.4＋淋巴细胞减少，是湿性FIP的经典组合。确诊可做腹水FCoV RT-PCR或免疫组化。大量反复放腹水会丢失蛋白、引起循环不稳定。近年核苷类似物抗病毒治疗显著改善了FIP预后。",
+  },
+  {
+    id: "c11", day: 4, arrive: 555,
+    name: "胖虎", species: "cat", breed: "中华田园猫（狸花）", age: "11岁", sex: "公·已绝育", weight: "5.8kg",
+    look: { sp: "cat", fur: "#b39a74", light: "#e8dcc6", extra: ["stripes", "round"] },
+    owner: "退休教师吴老师", patience: 110, budget: 1000,
+    complaint: "胖虎最近喝水特别多，猫砂一天要换好几次，吃得也比以前多，人反而瘦了一大圈。这两天走路后腿怪怪的。",
+    hist: {
+      h_onset: "大概一两个月了，最近越来越明显。",
+      h_eat: "饭量比以前大，老是要吃的；水喝得特别多。",
+      h_gi: "没吐，便便正常。",
+      h_uri: "尿团又大又多，一天要铲好几次。",
+      h_vax: "老了就没怎么打了。",
+      h_diet: "一直吃超市买的干粮，零食也不少。以前挺胖的，最胖的时候有7.5公斤。",
+      h_med: "去年皮肤病，打过几针长效激素针。",
+      h_repro: "早就绝育了。",
+    },
+    pe: {
+      p_vital: "T 38.4℃，HR 190次/分，RR 28次/分",
+      p_mm: "黏膜粉红，轻度脱水（约5%）",
+      p_abd: "肝脏边缘稍钝；肾脏大小正常；膀胱充盈",
+      p_skin: "被毛干燥、皮屑多，背部肌肉轻度萎缩，体况评分4/9（比以前明显消瘦）",
+      p_neuro: "后肢跗关节着地，呈“跖行”姿势，后肢肌力较弱；前肢正常；意识清楚",
+      p_head: "甲状腺区未触及结节；口腔未见明显异常",
+    },
+    tests: {
+      t_chem: "GLU 24.6 mmol/L↑↑；果糖胺 620 μmol/L↑↑（提示近2–3周持续高血糖）；ALT轻度升高；BUN、CREA正常；TT4在参考范围内；β-羟丁酸未升高",
+      t_ua: "尿比重1.030，尿糖＋＋＋＋，尿酮体（－），未见细菌",
+      t_cbc: "应激性白细胞象，其余正常",
+      t_us: "肝脏轻度增大、回声稍增强；双肾、胰腺未见明显异常",
+    },
+    key: ["t_chem", "t_ua"],
+    dx: ["糖尿病（非酮症）", "应激性高血糖", "甲状腺功能亢进", "慢性肾病", "糖尿病酮症酸中毒", "肢端肥大症"],
+    tx: [
+      { text: "长效胰岛素（如甘精胰岛素）每天2次皮下注射，从低剂量开始；换低碳水高蛋白湿粮；做血糖曲线调整剂量，教主人识别低血糖；以后避免用糖皮质激素", grade: "best", fee: 1200 },
+      { text: "中效胰岛素（如猪锌胰岛素）＋换湿粮，定期复查", grade: "ok", fee: 900 },
+      { text: "先不用药，只换处方粮观察一个月", grade: "wrong", fee: 300 },
+      { text: "限制饮水，免得尿太多", grade: "harm", fee: 0 },
+    ],
+    explain: "老年、有肥胖史的绝育公猫＋用过糖皮质激素（危险因素）＋多饮多尿多食、体重下降＋糖尿病神经病变引起的跖行姿势，提示糖尿病。猫很容易出现应激性高血糖，单次血糖高不能确诊，果糖胺升高和持续尿糖可以区分。尿酮阴性、精神食欲尚可，属于非酮症型。猫糖尿病规范控糖后有一部分可以缓解。多饮是代偿，绝对不能限水。",
+  },
+  {
+    id: "c10", day: 4, arrive: 580, crit: 100,
+    worsen: "妞妞喘得越来越厉害，精神更差了……",
+    name: "妞妞", species: "dog", breed: "泰迪（贵宾）", age: "7岁", sex: "母·未绝育", weight: "4.5kg",
+    look: { sp: "dog", fur: "#d49b63", light: "#ecc69a", ear: "floppy", extra: ["curly"] },
+    owner: "孙阿姨", patience: 90, budget: 1200,
+    complaint: "妞妞这几天特别能喝水，尿也多，今天还吐了，屁股后面流出来一些黄色带血的脓水，很臭。",
+    hist: {
+      h_onset: "喝水多大概有一周了，这两天不吃东西。",
+      h_eat: "饭不吃，水喝得特别多，一天要加好几次水。",
+      h_gi: "今天吐了两次。",
+      h_uri: "尿特别多，颜色很淡。",
+      h_vax: "疫苗驱虫都做了。",
+      h_repro: "没绝育，也没生过。上次发情大概是一个半月前。",
+      h_med: "发情的时候怕它怀孕，打过一针“避孕针”。",
+    },
+    pe: {
+      p_vital: "T 39.7℃，HR 150次/分，RR 34次/分",
+      p_mm: "黏膜充血发红，CRT 2秒，脱水约6%",
+      p_abd: "腹部膨大，后腹部能摸到管状、增粗的结构，按压不适",
+      p_skin: "外阴肿胀，阴门流出黄红色、恶臭的脓性分泌物，周围被毛被污染",
+    },
+    tests: {
+      t_cbc: "WBC 42×10⁹/L↑↑，中性粒细胞显著增多并核左移（杆状核增多），轻度非再生性贫血",
+      t_chem: "BUN轻度升高，CREA正常，ALB偏低，GLOB升高，ALP升高；GLU正常",
+      t_ua: "（自然排尿采样）尿比重1.008（低渗尿），蛋白＋，少量白细胞；尿糖阴性",
+      t_us: "子宫角显著增粗、迂曲，腔内充满低—无回声液体，子宫壁增厚；未见胎儿结构",
+      t_xray: "中后腹部见管状软组织密度影，把肠管推向前背侧；未见胎儿骨骼影",
+    },
+    key: ["t_us", "t_xray", "p_skin"],
+    dx: ["子宫蓄脓（开放型）", "正常妊娠", "糖尿病", "慢性肾病", "阴道炎", "尿路感染"],
+    tx: [
+      { text: "静脉输液、广谱抗生素稳定病情后，尽快做卵巢子宫切除术", grade: "best", fee: 3200 },
+      { text: "前列腺素（氯前列烯醇）＋抗生素药物治疗，密切复查", grade: "ok", fee: 900 },
+      { text: "只开抗生素回家吃一周", grade: "wrong", fee: 200 },
+      { text: "注射雌激素，促进子宫颈打开排脓", grade: "harm", fee: 150 },
+    ],
+    explain: "中老年未绝育母犬＋发情后4–8周＋多饮多尿＋阴门脓性分泌物，首先想到子宫蓄脓；用过激素类“避孕针”会增加风险。多饮多尿与细菌内毒素影响肾脏浓缩功能有关。B超见子宫扩张积液可以确诊。子宫蓄脓可能发展成败血症、子宫破裂，首选稳定后尽快手术；对不再繁育的老年犬，药物治疗只是次选。外源性雌激素会让病情加重。",
+  },
+
+  // ───────────── 第5天 ─────────────
+  {
+    id: "c14", day: 5, arrive: 540,
+    name: "阿花", species: "cat", breed: "中华田园猫（三花）", age: "15岁", sex: "母·已绝育", weight: "3.1kg",
+    look: { sp: "cat", fur: "#fbf7ee", light: "#ffffff", extra: ["calico", "old"] },
+    owner: "孙女小杨", patience: 110, budget: 1000,
+    complaint: "阿花最近一直瘦，吃得越来越少，喝水特别多，隔几天就吐一下，嘴巴里还有股怪味。",
+    hist: {
+      h_onset: "这半年慢慢瘦下来的，最近一个月更明显。",
+      h_eat: "挑食，吃两口就走。水喝得很多。",
+      h_gi: "隔几天吐一次，多是黄水。便便偏干。",
+      h_uri: "尿很多，颜色很淡。",
+      h_vax: "年纪大了就没打了。",
+      h_diet: "一直吃干粮，偶尔给点鱼。",
+      h_med: "以前关节不好，在别的地方开过一段时间止痛药（美洛昔康）。",
+      h_repro: "年轻时就绝育了。",
+    },
+    pe: {
+      p_vital: "T 38.0℃，HR 200次/分，RR 28次/分",
+      p_mm: "黏膜苍白，脱水约7%",
+      p_head: "舌面和颊黏膜有溃疡，口腔有尿臭味（氨味）；牙结石较多；甲状腺区未触及结节",
+      p_abd: "双肾触诊偏小、表面凹凸不平",
+      p_skin: "被毛粗乱，体况评分3/9",
+    },
+    tests: {
+      t_chem: "BUN 38 mmol/L↑，CREA 420 μmol/L↑，SDMA 32 μg/dL↑，P 2.6 mmol/L↑（高磷），K⁺ 3.3 mmol/L↓（低钾）；TT4在参考范围内；GLU正常",
+      t_ua: "尿比重1.012（浓缩能力丧失），尿蛋白＋，UPC 0.5（临界蛋白尿），尿糖阴性",
+      t_cbc: "HCT 22%↓，非再生性贫血",
+      t_us: "双肾缩小（长约2.8cm），皮质回声增强，皮髓质分界不清，形态不规则；未见结石和肾盂扩张",
+      t_xray: "双肾影偏小，余未见明显异常",
+    },
+    key: ["t_chem", "t_ua"],
+    dx: ["慢性肾病（CKD）", "急性肾损伤", "甲状腺功能亢进", "糖尿病", "尿道阻塞", "肾盂肾炎"],
+    tx: [
+      { text: "纠正脱水（先静脉，之后居家皮下补液）；肾脏处方粮（限磷）＋磷结合剂；补钾；止吐、改善食欲；监测血压和蛋白尿，必要时降压/降蛋白尿；定期复查", grade: "best", fee: 1100 },
+      { text: "住院输液几天，指标下降后回家，饮食不变", grade: "ok", fee: 900 },
+      { text: "多喂高蛋白的肉和营养膏，让它长肉", grade: "wrong", fee: 100 },
+      { text: "继续长期用美洛昔康止关节痛", grade: "harm", fee: 100 },
+    ],
+    explain: "老年猫＋慢性体重下降＋多饮多尿＋呕吐＋尿毒症口炎＋双肾缩小不规则，提示慢性肾病。BUN、CREA、SDMA升高加尿比重低，即可诊断；补液稳定后按肌酐值做IRIS分期（本例约3期）。CKD不可逆，治疗目标是延缓进展、改善生活质量，其中限磷饮食证据最充分。要排除甲亢（甲亢会掩盖肾病）；肾病猫要慎用甚至避免NSAIDs。",
+  },
+  {
+    id: "c15", day: 5, arrive: 555, crit: 150,
+    worsen: "团子缩成一团，磨牙声越来越明显……",
+    name: "团子", species: "rabbit", breed: "垂耳兔", age: "3岁", sex: "母·未绝育", weight: "1.9kg",
+    look: { sp: "rabbit", fur: "#cfa684", light: "#f3e2d3", ear: "lop" },
+    owner: "大学生小周", patience: 100, budget: 800,
+    complaint: "团子从昨晚开始就不吃东西了，便便越来越小，今天一颗都没拉，一直缩在角落里磨牙。",
+    hist: {
+      h_onset: "昨天晚上开始不吃的，今天早上就没便便了。",
+      h_eat: "平时最爱的零食都不吃，水也喝得少。",
+      h_gi: "前两天便便就变得又小又干，今天一颗都没有。",
+      h_uri: "尿少了一点。",
+      h_vax: "兔子好像不用打什么疫苗吧？",
+      h_diet: "主要喂兔粮和水果零食，干草它不爱吃，就给得少了。最近换季，掉毛挺多。",
+      h_env: "最近搬家了，换了新笼子。",
+      h_repro: "没绝育。",
+    },
+    pe: {
+      p_vital: "T 37.8℃（偏低），HR 240次/分，RR 60次/分",
+      p_mm: "黏膜粉红，轻度脱水",
+      p_head: "门齿正常；用耳镜看到臼齿边缘有轻度尖锐突起，可能影响咀嚼",
+      p_abd: "胃部扩张，内容物硬实，像面团；腹部少量气体；肠音减弱；按压时不适",
+      p_skin: "掉毛较多，被毛有打结",
+      p_neuro: "精神沉郁，弓背蹲坐，磨牙（疼痛表现）",
+    },
+    tests: {
+      t_xray: "胃内充满大量致密内容物，周围有一圈气体（“光晕”征）；盲肠、结肠少量气体；小肠未见明显扩张积气，未见异物和梗阻征象",
+      t_us: "胃内容物多，蠕动减弱；未见明显肠梗阻征象；子宫未见明显异常",
+      t_chem: "GLU 8.2 mmol/L（轻度升高，应激）；BUN轻度升高；其余基本正常",
+      t_fecal: "今天没有排便，采不到样本",
+      t_cbc: "轻度应激性白细胞象，其余正常",
+    },
+    key: ["t_xray", "t_us"],
+    dx: ["胃肠淤积（胃肠蠕动迟缓）", "肠梗阻（毛球／异物）", "球虫病", "臼齿过长（牙科病）", "子宫腺癌", "肠毒血症"],
+    tx: [
+      { text: "镇痛（如美洛昔康/丁丙诺啡）；补液；排除梗阻后用促胃肠动力药；灌喂高纤维草粉营养粉；以后以大量干草为主食，处理牙齿问题", grade: "best", fee: 900 },
+      { text: "补液＋灌喂高纤维草粉营养粉，回家观察", grade: "ok", fee: 400 },
+      { text: "催吐，把胃里的东西吐出来", grade: "wrong", fee: 100 },
+      { text: "禁食24小时，让肠胃休息一下", grade: "harm", fee: 0 },
+    ],
+    explain: "兔子不吃、粪球变小直到停止排便、弓背磨牙，是胃肠淤积的典型表现，常与低纤维饮食、应激（搬家）、疼痛（牙齿问题）有关。关键是区分淤积和完全梗阻：梗阻时小肠明显扩张积气，血糖常显著升高（＞20 mmol/L），需要手术；本例血糖只轻度升高、X光未见梗阻，按淤积处理。兔子生理上不能呕吐，也绝对不能禁食，否则可能诱发脂肪肝。",
+  },
+  {
+    id: "c13", day: 5, arrive: 575, crit: 40,
+    worsen: "小黄抖得更厉害了，口水流个不停……",
+    name: "小黄", species: "dog", breed: "中华田园犬", age: "2岁", sex: "母·已绝育", weight: "15kg",
+    look: { sp: "dog", fur: "#d8a446", light: "#f2d8a4", ear: "pointy" },
+    owner: "小区的赵大姐", patience: 70, budget: 800,
+    complaint: "小黄在小区草地上玩了一会儿，回来就开始狂流口水、浑身发抖，还拉了一地稀的，眼睛也怪怪的！",
+    hist: {
+      h_onset: "大概四十分钟前开始的，越来越严重。",
+      h_eat: "不吃东西了。",
+      h_gi: "吐了一次，拉了好几次水样便，还失禁了。",
+      h_uri: "尿也失禁了。",
+      h_vax: "疫苗都打了。",
+      h_diet: "没看到它吃什么东西。",
+      h_env: "今天早上物业刚给小区草坪和绿化带打过杀虫药，它在那边打滚、还舔了草。",
+      h_med: "没用过药。",
+      h_repro: "绝育了。",
+    },
+    pe: {
+      p_vital: "T 39.6℃（肌肉震颤产热），HR 60次/分（心动过缓），RR 44次/分",
+      p_mm: "黏膜粉红略发绀，CRT 2秒",
+      p_head: "瞳孔明显缩小（针尖样），流泪，大量流涎，口腔有泡沫",
+      p_heart: "心动过缓；肺部可闻湿啰音（支气管分泌物增多）",
+      p_abd: "肠音亢进",
+      p_skin: "被毛有一股刺鼻的农药味",
+      p_neuro: "全身肌肉震颤，面部和四肢明显；站立不稳；意识尚清",
+    },
+    tests: {
+      t_chem: "全血胆碱酯酶活性显著降低（不到正常的30%）；GLU、BUN、CREA基本正常",
+      t_cbc: "应激性白细胞象，其余正常",
+      t_xray: "肺门周围支气管纹理增粗；未见异物",
+    },
+    key: ["t_chem", "p_head"],
+    dx: ["有机磷农药中毒", "抗凝血类杀鼠剂中毒", "癫痫发作", "犬瘟热（神经型）", "中暑", "巧克力（可可碱）中毒"],
+    tx: [
+      { text: "阿托品（用到“阿托品化”：瞳孔散大、口干、心率回升）＋胆碱酯酶复能剂（碘解磷定/氯解磷定，尽早用）；用温水和洗洁精彻底洗掉被毛残留毒物；吸氧、输液支持，控制震颤", grade: "best", fee: 1500 },
+      { text: "只用阿托品控制症状，留院观察", grade: "ok", fee: 600 },
+      { text: "注射维生素K1", grade: "wrong", fee: 200 },
+      { text: "灌大量牛奶解毒", grade: "harm", fee: 50 },
+    ],
+    explain: "接触刚喷过杀虫药的草坪＋急性发病＋典型的毒蕈碱样症状（流涎、流泪、瞳孔缩小、腹泻、尿失禁、心动过缓、支气管分泌增多）＋烟碱样症状（肌肉震颤），符合有机磷中毒，胆碱酯酶活性显著下降可以确诊。阿托品对抗毒蕈碱样症状；解磷定要在胆碱酯酶“老化”之前尽早用才有效。别忘了清除体表残留毒物，否则会持续吸收。维生素K1是抗凝血鼠药的解毒剂。",
+  },
+  {
+    id: "c12", day: 5, arrive: 600, crit: 40,
+    worsen: "雷霆的牙龈越来越白，呼吸越来越急……",
+    name: "雷霆", species: "dog", breed: "德国牧羊犬", age: "6岁", sex: "公·未绝育", weight: "38kg",
+    look: { sp: "dog", fur: "#c4874a", light: "#e2b27f", ear: "pointy", extra: ["gsd"] },
+    owner: "王师傅", patience: 60, budget: 2000,
+    complaint: "雷霆吃完饭跟我出去跑了一圈，回来就一直想吐又吐不出来，光干呕、流口水，肚子一下子鼓起来了，坐立不安！",
+    hist: {
+      h_onset: "就是一个多小时前，吃完饭大概半小时出去跑的。",
+      h_eat: "一顿吃了一大盆干粮，又喝了很多水。",
+      h_gi: "一直干呕，什么都吐不出来，只有口水泡沫。",
+      h_uri: "没注意。",
+      h_vax: "都打了。",
+      h_diet: "就吃狗粮，一天就喂早上这一顿。",
+      h_med: "没生过什么大病。",
+      h_repro: "没绝育。",
+    },
+    pe: {
+      p_vital: "T 38.9℃，HR 190次/分（心动过速），RR 48次/分，呼吸浅快",
+      p_mm: "黏膜苍白，CRT 3秒，股动脉脉搏弱",
+      p_heart: "心动过速，节律不齐（偶发室性早搏）",
+      p_abd: "前腹部明显膨大，左侧最明显，叩诊呈鼓音，张力很高",
+      p_neuro: "烦躁不安，不愿卧下",
+    },
+    tests: {
+      t_xray: "右侧卧位片：胃高度充气扩张，幽门移位到背侧，和胃底之间有软组织带分隔，呈“双泡征”（“大力水手帽”征）",
+      t_us: "胃内大量气体，声窗很差，难以评估",
+      t_cbc: "HCT 55%↑",
+      t_chem: "乳酸 7.5 mmol/L↑（灌注不良），K⁺ 3.4 mmol/L↓",
+    },
+    key: ["t_xray"],
+    dx: ["胃扩张-扭转综合征（GDV）", "单纯性胃扩张（食物胀气）", "消化道异物", "急性胰腺炎", "脾脏肿物破裂出血", "肠系膜扭转"],
+    tx: [
+      { text: "立刻抗休克：前肢大口径静脉快速输液；胃减压（插胃管或腹壁套管针穿刺放气）；心电监护处理心律失常；稳定后尽快手术复位并做胃固定术", grade: "best", fee: 6000 },
+      { text: "快速输液＋胃减压稳定后，立即转诊手术", grade: "ok", fee: 1200 },
+      { text: "催吐，再观察一晚上", grade: "wrong", fee: 100 },
+      { text: "打一针止吐针，回家静养，明天再来复查", grade: "harm", fee: 100 },
+    ],
+    explain: "大型深胸犬＋饭后剧烈运动＋无效干呕＋流涎＋前腹部急剧膨胀、叩诊鼓音，是胃扩张-扭转综合征（GDV）的典型表现，属于以分钟计的急症。右侧卧位X光“双泡征”可以确诊。处理原则：抗休克输液→胃减压→尽快手术复位＋胃固定（防止复发）。延误会导致胃壁坏死、脾扭转和致命的心律失常。",
+  },
+];
+
+// 供审阅文档使用：需要主人特别留意的点
+const REVIEW_NOTES = {
+  c04: "巴贝斯虫的用药方案（阿托伐醌＋阿奇霉素 / 咪唑苯脲 / 三氮脒）请按你们实际用药习惯核对。",
+  c07: "“禁食禁水”被我放在“可接受”档；如果你的教材或带教老师更认可传统禁食方案，可以调到最佳。",
+  c09: "GS-441524 在国内的合规性和你们医院的做法可能不同，处置描述可以改成更符合实际的说法。",
+  c15: "兔子用药（美洛昔康、丁丙诺啡、促动力药）剂量没写进游戏，只考方向。",
+};
+
+
+</script>
+<script>
+{
+const CASE={},ITEM={},EQ={};
+CASES.forEach(c=>CASE[c.id]=c);
+HISTORY.forEach(x=>ITEM[x.id]={...x,k:'h'});
+EXAMS.forEach(x=>ITEM[x.id]={...x,k:'p'});
+TESTS.forEach(x=>ITEM[x.id]={...x,k:'t'});
+EQUIP.forEach(e=>EQ[e.id]=e);
+const SEC=2,RENT=500,KEY='xiaozhua-save-v1',NDAYS=DAYS.length;
+const GRADE={best:{t:'最佳处置',rep:4},ok:{t:'可接受的处置',rep:1},wrong:{t:'处置不当',rep:-3},harm:{t:'有害处置',rep:-8}};
+const PAUSING=['result','help','pause','intro'];
+const INK='#2b2b2b',PINK='#f2a3a8';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>esc(s).replace(/(↑+)/g,'<em class="up">$1</em>').replace(/(↓+)/g,'<em class="dn">$1</em>');
+const hm=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
+const yuan=n=>(n<0?'−¥':'¥')+Math.abs(n).toLocaleString('en-US');
+const signed=n=>n>0?'+'+n:n<0?'−'+(-n):'0';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const short=(s,n)=>s.length>n?s.slice(0,n)+'……':s;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const $=s=>document.querySelector(s);
+const IC={
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  coin:'<svg viewBox="0 0 24 24" fill="#ffd54a" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 7.5 12 12l3.5-4.5M12 12v5M9 13.5h6" fill="none"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" fill="#e04a3c" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+};
+const HELP=`<ol>
+<li>时钟一直在走：现实 ${SEC} 秒 ＝ 诊所 1 分钟。问诊、体检、化验还会额外花时间。</li>
+<li>候诊的主人等太久会走人，有些病也拖不得。看主诉判断先看谁；正在看的病人可以先请回候诊区。</li>
+<li>化验花的是主人的钱，超出预算主人就不做了。有些检查要先买设备。</li>
+<li>下诊断前至少做一项关键检查。没做的话，就算诊断对了也只算“蒙对”。</li>
+<li>诊断对了再选处置方案。设备不够、拿不准的时候可以转诊，只扣 1 点口碑。</li>
+<li>每天打烊要付 ${yuan(RENT)} 房租水电，剩下的钱用来添置设备。5 天后按口碑评级。</li>
+</ol><p class="fine">病例为教学示例，用药和剂量以执业兽医的判断为准。</p>`;
+
+let S=null;
+
+/* ── 手绘动物 ── */
+function shade(h,f){const n=parseInt(h.slice(1),16);let r=n>>16,g=(n>>8)&255,b=n&255;const t=f<0?0:255,k=Math.abs(f);r=Math.round(r+(t-r)*k);g=Math.round(g+(t-g)*k);b=Math.round(b+(t-b)*k);return '#'+(0x1000000+(r<<16)+(g<<8)+b).toString(16).slice(1)}
+function animal(L,mood='sick',attrs=''){
+  const sh=[],ex=L.extra||[],has=k=>ex.includes(k);
+  const fur=L.fur,lt=L.light||shade(fur,.55),dk=shade(fur,-.3);
+  const E=(cx,cy,rx,ry,fill,o={})=>sh.push({t:'ellipse',a:`cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"`,fill,...o});
+  const P=(d,fill,o={})=>sh.push({t:'path',a:`d="${d}"`,fill,...o});
+  const eyes=(l,r,y)=>{
+    if(mood==='happy')P(`M${l-9} ${y+3} Q${l} ${y-7} ${l+9} ${y+3} M${r-9} ${y+3} Q${r} ${y-7} ${r+9} ${y+3}`,null);
+    else{P(`M${l-9} ${y} Q${l} ${y+6} ${l+9} ${y} M${r-9} ${y} Q${r} ${y+6} ${r+9} ${y}`,null);P(`M${l-9} ${y-13} L${l+6} ${y-9} M${r+9} ${y-13} L${r-6} ${y-9}`,null,{w:3})}
+  };
+  const cheeks=(l,r,y)=>{E(l,y,9,6,PINK,{ink:false,op:.6});E(r,y,9,6,PINK,{ink:false,op:.6})};
+  const whisk=y=>P(`M74 ${y} L40 ${y-6} M74 ${y+6} L38 ${y+10} M126 ${y} L160 ${y-6} M126 ${y+6} L162 ${y+10}`,null,{w:2.2});
+  if(L.sp==='dog'){
+    const ear=L.ear||'floppy',earC=has('beagle')?'#7b4a26':has('gsd')?'#3d3029':ear==='floppy'?shade(fur,-.12):fur;
+    P('M34 200 Q38 150 100 144 Q162 150 166 200 Z',has('beagle')?lt:fur);
+    if(has('beagle'))P('M118 158 Q152 156 166 200 L116 200 Q110 178 118 158 Z','#3a3330',{ink:false});
+    if(has('gsd'))P('M40 182 Q100 166 160 182 L166 200 L34 200 Z','#3d3029',{ink:false});
+    if(has('corgi'))P('M80 150 Q100 178 120 150 L128 200 L72 200 Z','#fbf3e6',{ink:false});
+    if(ear==='pointy'){
+      const big=has('corgi');
+      P(big?'M58 82 L40 12 L98 50 Z':'M60 78 L50 22 L94 54 Z',earC);
+      P(big?'M142 82 L160 12 L102 50 Z':'M140 78 L150 22 L106 54 Z',earC);
+      P(big?'M60 68 L49 28 L86 52 Z':'M62 66 L56 36 L84 56 Z',PINK,{ink:false,op:.8});
+      P(big?'M140 68 L151 28 L114 52 Z':'M138 66 L144 36 L116 56 Z',PINK,{ink:false,op:.8});
+    }
+    if(has('curly'))for(let i=0;i<16;i++){const a=i/16*Math.PI*2;E((100+58*Math.cos(a)).toFixed(1),(102+52*Math.sin(a)).toFixed(1),15,15,fur)}
+    E(100,102,56,50,fur,has('curly')?{ink:false}:{});
+    if(has('beagle'))P('M90 54 Q100 46 110 54 L108 104 L92 104 Z',lt,{ink:false});
+    if(has('corgi'))P('M92 58 Q100 50 108 58 L113 104 L87 104 Z','#fbf3e6',{ink:false});
+    if(has('puppy'))P('M92 56 Q96 44 100 56 Q104 44 108 56',null,{w:3});
+    E(100,has('long')?128:124,has('long')?32:30,22,has('gsd')?'#4a3b31':lt);
+    if(has('beard'))P('M68 118 Q68 162 100 170 Q132 162 132 118 Q120 138 100 138 Q80 138 68 118 Z',lt);
+    E(100,113,10,7,null,{solid:true});
+    P('M100 119 L100 127 M100 127 Q91 135 83 129 M100 127 Q109 135 117 129',null,{w:3});
+    cheeks(66,134,120);
+    eyes(76,124,96);
+    if(has('beard'))P('M62 82 L86 89 M138 82 L114 89',null,{w:7,sc:'#5a5a5a'});
+    if(ear==='floppy'){
+      const lg=has('long');
+      P(lg?'M56 72 Q26 86 30 156 Q44 168 62 146 Q68 108 62 78 Z':'M54 74 Q28 84 32 140 Q44 154 62 134 Q68 104 62 80 Z',earC);
+      P(lg?'M144 72 Q174 86 170 156 Q156 168 138 146 Q132 108 138 78 Z':'M146 74 Q172 84 168 140 Q156 154 138 134 Q132 104 138 80 Z',earC);
+      if(has('curly'))P('M40 100 q6 -6 12 0 M38 118 q6 -6 12 0 M148 100 q6 -6 12 0 M150 118 q6 -6 12 0',null,{w:2.5});
+    }
+    if(ear==='fold'){P('M60 72 L52 40 L94 58 Q80 76 60 72 Z',dk);P('M140 72 L148 40 L106 58 Q120 76 140 72 Z',dk)}
+  }else if(L.sp==='cat'){
+    const rd=has('round'),cal=has('calico'),pts=has('points');
+    const eL=cal?'#e8954a':pts?dk:fur,eR=cal?'#3a3330':pts?dk:fur;
+    P('M40 200 Q44 152 100 148 Q156 152 160 200 Z',fur);
+    if(cal)P('M118 160 Q150 160 158 200 L120 200 Z','#e8954a',{ink:false});
+    P(rd?'M50 88 L54 40 L90 62 Z':'M54 84 L56 24 L98 60 Z',eL);
+    P(rd?'M150 88 L146 40 L110 62 Z':'M146 84 L144 24 L102 60 Z',eR);
+    P(rd?'M57 78 L59 52 L80 64 Z':'M61 72 L62 38 L86 60 Z',PINK,{ink:false,op:.8});
+    P(rd?'M143 78 L141 52 L120 64 Z':'M139 72 L138 38 L114 60 Z',PINK,{ink:false,op:.8});
+    E(100,106,rd?66:60,rd?54:50,fur);
+    if(cal){P('M44 102 Q50 66 90 58 Q86 84 66 106 Z','#e8954a',{ink:false});P('M120 60 Q156 66 158 104 Q140 94 124 80 Z','#3a3330',{ink:false})}
+    if(pts)E(100,118,36,30,dk,{ink:false,op:.6});
+    if(has('stripes'))P('M86 64 L90 80 M100 60 L100 80 M114 64 L110 80 M44 104 L60 106 M46 116 L60 114 M156 104 L140 106 M154 116 L140 114',null,{w:4,sc:shade(fur,-.35)});
+    if(has('patchy')){E(78,74,9,8,'#f4d3c7',{dash:true,w:2.5});E(128,84,7,6,'#f4d3c7',{dash:true,w:2.5});E(58,98,6,7,'#f4d3c7',{dash:true,w:2.5})}
+    E(90,126,12,9,lt,{w:3});E(110,126,12,9,lt,{w:3});
+    P('M94 115 L106 115 L100 122 Z','#e98b95',{w:3});
+    whisk(122);
+    cheeks(64,136,122);
+    eyes(79,121,98);
+    if(has('old'))P('M68 82 L88 85 M132 82 L112 85',null,{w:3,sc:'#9a9a9a'});
+  }else{
+    const earC=shade(fur,-.1);
+    P('M44 200 Q48 156 100 152 Q152 156 156 200 Z',fur);
+    E(100,110,52,48,fur);
+    E(92,126,11,9,lt,{w:3});E(108,126,11,9,lt,{w:3});
+    P('M95 116 Q100 112 105 116 Q100 122 95 116 Z','#e98b95',{w:3});
+    P('M96 135 L104 135 L104 142 L96 142 Z','#fff',{w:2.5});
+    whisk(124);
+    cheeks(76,124,126);
+    eyes(82,118,100);
+    P('M66 70 Q30 74 30 150 Q34 168 52 162 Q62 124 78 82 Z',earC);
+    P('M134 70 Q170 74 170 150 Q166 168 148 162 Q138 124 122 82 Z',earC);
+    P('M58 86 Q42 102 42 146 Q48 154 54 148 Q60 118 68 90 Z',PINK,{ink:false,op:.6});
+    P('M142 86 Q158 102 158 146 Q152 154 146 148 Q140 118 132 90 Z',PINK,{ink:false,op:.6});
+  }
+  const body=sh.map(s=>{
+    if(s.solid)return `<${s.t} ${s.a} fill="${INK}"/>`;
+    let o='';
+    if(s.fill)o+=`<${s.t} ${s.a} fill="${s.fill}"${s.op?` opacity="${s.op}"`:''} transform="translate(2.5 2.5)"/>`;
+    if(s.ink!==false)o+=`<${s.t} ${s.a} fill="none" stroke="${s.sc||INK}" stroke-width="${s.w||4.5}"${s.dash?' stroke-dasharray="5 5"':''}/>`;
+    return o;
+  }).join('');
+  return `<svg viewBox="0 0 200 200" ${attrs} aria-hidden="true"><g filter="url(#wob)" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
+}
+function titleArt(){
+  return `<svg viewBox="0 0 400 220" aria-hidden="true">
+  <g filter="url(#wob)" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"><path d="M18 212 Q200 196 382 212"/><path d="M286 20 Q286 64 318 66 Q350 64 350 20"/><path d="M318 66 Q318 96 296 104"/><circle cx="290" cy="108" r="9" fill="#cfd8dc"/></g>
+  ${animal({sp:'rabbit',fur:'#cfa684',light:'#f3e2d3'},'happy','x="118" y="12" width="164" height="164"')}
+  ${animal({sp:'dog',fur:'#e8b665',light:'#f6dcae',ear:'floppy'},'happy','x="0" y="30" width="190" height="190"')}
+  ${animal({sp:'cat',fur:'#f0a352',light:'#fbe1bf',extra:['stripes']},'happy','x="210" y="30" width="190" height="190"')}
+  </svg>`;
+}
+const idleArt=`<svg viewBox="0 0 200 130" aria-hidden="true"><g filter="url(#wob)" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"><path d="M50 12 Q50 62 90 64 Q130 62 130 12"/><path d="M90 64 Q90 104 126 106 Q154 106 156 84"/><circle cx="156" cy="72" r="13" fill="#cfd8dc"/><circle cx="50" cy="10" r="4" fill="${INK}"/><circle cx="130" cy="10" r="4" fill="${INK}"/></g></svg>`;
+
+/* ── 游戏状态 ── */
+function fresh(){return {v:1,screen:'title',day:1,money:1200,rep:50,owned:{},results:[],clock:540,P:{},waiting:[],cur:null,tab:'h',modal:null,log:null,seenHelp:false}}
+const today=()=>DAYS[S.day-1].cases;
+const pat=c=>Math.round(c.patience*(S.owned.sofa?1.4:1));
+const dayDone=()=>today().every(id=>S.P[id].st==='done'||S.P[id].st==='left');
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function loadSave(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');return s&&s.v===1&&(s.screen==='summary'||s.screen==='end')?s:null}catch(e){return null}}
+
+function startDay(){
+  S.clock=540;S.P={};S.waiting=[];S.cur=null;S.tab='h';S.log={rep0:S.rep,money0:S.money};
+  for(const id of today()){const c=CASE[id];S.P[id]={id,st:'pending',waited:0,rev:[],spent:0,notes:[],warned:false,hint:false,dxo:shuffle(c.dx.map((_,i)=>i)),txo:shuffle([0,1,2,3])}}
+  S.screen='clinic';
+  S.modal=S.seenHelp?{type:'intro'}:{type:'help',first:true};
+  S.seenHelp=true;
+  arrivals(true);
+  render();
+}
+function arrivals(quiet){
+  let ch=false;
+  for(const id of today()){const p=S.P[id],c=CASE[id];
+    if(p.st==='pending'&&S.clock>=c.arrive){p.st='waiting';S.waiting.push(id);ch=true;if(!quiet)toast(`新病人到了：${c.name}（${c.breed}）`,'new')}}
+  return ch;
+}
+function leave(id){
+  const c=CASE[id],p=S.P[id],rep=c.crit?-6:-4;
+  p.st='left';S.waiting=S.waiting.filter(x=>x!==id);S.rep=clamp(S.rep+rep,0,100);
+  S.results.push({id,kind:'left',rep,money:0,test:0,fee:0,lines:[]});
+  if(S.modal&&S.modal.type==='swap'&&S.modal.v===id)S.modal=null;
+  toast(`${c.owner}等不及，带着${c.name}走了（口碑 ${signed(rep)}）`,'bad');
+}
+function minute(){
+  S.clock++;
+  let ch=arrivals(false);
+  for(const id of today()){const p=S.P[id],c=CASE[id];
+    if(p.st==='waiting'){p.waited++;if(p.waited>pat(c)){leave(id);ch=true;continue}}
+    if(c.crit&&!p.hint&&(p.st==='waiting'||p.st==='consult')&&S.clock-c.arrive>=Math.round(c.crit*.5)){p.hint=true;ch=true}
+    if(c.crit&&!p.warned&&p.st==='consult'&&S.clock-c.arrive>=Math.round(c.crit*.75)){p.warned=true;p.notes.push({at:S.clock,text:c.worsen});toast(c.worsen,'warn');ch=true}
+  }
+  return ch;
+}
+function checkEnd(){if(S.screen==='clinic'&&!S.cur&&!S.modal&&dayDone()){S.money-=RENT;S.screen='summary';save();return true}return false}
+function advance(n,tick){let ch=false;for(let i=0;i<n;i++)ch=minute()||ch;if(checkEnd())ch=true;if(ch||!tick)render();else live()}
+function callIn(id){const i=S.waiting.indexOf(id);if(i<0)return;S.waiting.splice(i,1);S.P[id].st='consult';S.cur=id;S.tab='h';S.modal=null;render()}
+function sendBack(){if(!S.cur)return;S.P[S.cur].st='waiting';S.waiting.unshift(S.cur);S.cur=null;S.modal=null}
+function answer(id,c){const it=ITEM[id];
+  if(it.k==='h')return c.hist[id]||DEFAULTS.hist;
+  if(it.k==='p')return c.pe[id]||(id==='p_vital'?DEFAULTS.vital[c.species]:DEFAULTS[id]);
+  return c.tests[id]||(id==='t_snap'?DEFAULTS.t_snap[c.species]:DEFAULTS[id]);
+}
+function block(it,c,p){
+  if(it.eq&&!S.owned[it.eq])return 'eq';
+  if(c.species==='rabbit'&&(it.id==='t_snap'||it.id==='t_pl'))return 'na';
+  if(p.spent+it.cost>c.budget)return 'budget';
+  return '';
+}
+const blockShort=(b,it)=>b==='eq'?`需购置${EQ[it.eq].name}`:b==='na'?'不适用于兔':'超出预算';
+const blockLong=(b,it,c)=>b==='eq'?`诊所还没有${EQ[it.eq].name}，打烊后可以购置。`:b==='na'?'这项检测不适用于兔。':`${c.owner}：“太贵了，这项就不做了吧。”`;
+function testTime(it){return it.k==='t'&&S.owned.assist?Math.ceil(it.t/2):it.t}
+function doAction(id){
+  const c=CASE[S.cur],p=S.P[S.cur],it=ITEM[id];
+  if(!c||p.rev.some(r=>r.id===id))return;
+  if(it.k==='t'){const b=block(it,c,p);if(b){toast(blockLong(b,it,c),'bad');return}p.spent+=it.cost}
+  const t=testTime(it);
+  p.rev.push({id,at:S.clock});
+  toast(`＋${t} 分钟`,'time');
+  advance(t,false);
+}
+function finish(kind,v){
+  const id=S.cur,c=CASE[id],p=S.P[id];
+  const keyOK=c.key.some(k=>p.rev.some(r=>r.id===k));
+  const delayed=!!c.crit&&kind!=='refer'&&(p.dxAt-c.arrive)>c.crit;
+  const test=p.spent,lines=[];let rep=0,fee=0,money=0,grade=null;
+  if(kind==='refer'){rep=-1;money=test;lines.push(`你建议${c.owner}带${c.name}转去上级医院。多跑了一趟，不过主人能理解。`)}
+  else if(kind==='wrong'){rep=-6;money=Math.round(test*.5);lines.push(`你诊断为「${c.dx[v]}」，实际上是「${c.dx[0]}」。${c.owner}后来在别的医院才查清楚，检查费只肯付一半。`)}
+  else{
+    grade=c.tx[v].grade;rep=(keyOK?5:1)+GRADE[grade].rep;
+    if(grade==='best'||grade==='ok'){fee=c.tx[v].fee;money=test+fee}else if(grade==='wrong')money=test;else money=Math.round(test*.5);
+    lines.push(grade==='best'?`${c.name}的情况稳住了，${c.owner}连声道谢。`:grade==='ok'?`${c.name}暂时稳住了，不过方案不够周全，后面还有风险。`:grade==='wrong'?`诊断没错，可处置不对路，${c.name}不见好转，${c.owner}很失望。`:`这个处置伤到了${c.name}，病情反而加重，${c.owner}非常生气。`);
+    if(!keyOK)lines.push(`不过你没做关键检查就下了结论，${c.owner}有点将信将疑。`);
+  }
+  if(delayed){rep-=4;lines.push(`另外，抢救有些延误，${c.name}多遭了不少罪。`)}
+  S.money+=money;S.rep=clamp(S.rep+rep,0,100);p.st='done';
+  const r={id,kind,grade,keyOK,delayed,dx:kind==='wrong'?v:null,test,fee,money,rep,lines};
+  S.results.push(r);S.modal={type:'result',r};render();
+}
+
+/* ── 操作 ── */
+const ACT={
+  new(){S=fresh();startDay()},
+  cont(){const s=loadSave();if(s){S=s;S.modal=null;render()}},
+  help(){S.modal={type:'help'};render()},
+  close(){S.modal=null;checkEnd();render()},
+  pause(){S.modal={type:'pause'};render()},
+  title(){S.screen='title';S.modal=null;render()},
+  call(id){if(S.cur===id)return;if(S.cur){S.modal={type:'swap',v:id};render()}else callIn(id)},
+  swap(id){sendBack();callIn(id)},
+  back(){sendBack();render()},
+  peek(){S.modal={type:'peek'};render()},
+  tab(k){S.tab=k;render();const sh=$('.sheet'),tb=$('.tabs');if(sh&&tb&&sh.scrollTop>tb.offsetTop)sh.scrollTop=tb.offsetTop},
+  do(id){doAction(id)},
+  dx(){S.modal={type:'dx',sel:null};render()},
+  pick(v){S.modal.sel=v==='refer'?'refer':+v;render()},
+  okdx(){const m=S.modal;if(m.sel==null)return;S.P[S.cur].dxAt=S.clock;if(m.sel==='refer')finish('refer');else if(m.sel!==0)finish('wrong',m.sel);else{S.modal={type:'tx',sel:null};render()}},
+  oktx(){if(S.modal.sel!=null)finish('right',S.modal.sel)},
+  next(){S.cur=null;S.modal=null;checkEnd();render()},
+  ff(){const t=today().filter(id=>S.P[id].st==='pending').map(id=>CASE[id].arrive);if(t.length){const n=Math.min(...t)-S.clock;if(n>0)advance(n,false)}},
+  buy(id){const e=EQ[id];if(!S.owned[id]&&S.money>=e.price){S.money-=e.price;S.owned[id]=true;toast(`已购置：${e.name}`,'new');save();render()}},
+  nextday(){if(S.day>=NDAYS){S.screen='end';save();render()}else{S.day++;startDay()}},
+  again(){try{localStorage.removeItem(KEY)}catch(e){}S=fresh();render()}
+};
+
+/* ── 渲染 ── */
+function tag(r){
+  if(!r)return '<span class="tg n">未接诊</span>';
+  if(r.kind==='left')return '<span class="tg r">没等到就走了</span>';
+  if(r.kind==='refer')return '<span class="tg n">转诊</span>';
+  if(r.kind==='wrong')return '<span class="tg r">误诊</span>';
+  const g=r.grade==='best'||r.grade==='ok';
+  return `<span class="tg g">诊断正确</span><span class="tg ${g?'g':'r'}">${GRADE[r.grade].t}</span>${r.keyOK?'':'<span class="tg n">蒙对</span>'}${r.delayed?'<span class="tg r">延误</span>':''}`;
+}
+const waitText=id=>`等了 ${S.P[id].waited} 分钟`;
+const elapsedText=id=>`到店 ${hm(CASE[id].arrive)} · 已过 ${S.clock-CASE[id].arrive} 分钟`;
+function barHTML(stat){
+  return `<header id="bar"><span class="chip day">第${S.day}天</span>${stat?'':`<span class="chip">${IC.clock}<b id="ck">${hm(S.clock)}</b></span>`}<span class="chip">${IC.coin}${yuan(S.money)}</span><span class="chip" aria-label="口碑">${IC.heart}<span class="lb">口碑 </span>${S.rep}</span><span class="sp"></span>${stat?'':`<button class="chip" data-act="pause" aria-label="暂停">${IC.pause}</button>`}</header>`;
+}
+function noteHTML(id,i){
+  const c=CASE[id],p=S.P[id],f=clamp(1-p.waited/pat(c),0,1);
+  return `<button class="note n${i%3}" data-act="call" data-v="${id}"><span class="pic">${animal(c.look)}</span><span><b>${esc(c.name)}</b> <span class="br">${esc(c.breed)} · ${esc(c.age)}</span><span class="cp">${esc(short(c.complaint,36))}</span>${p.hint?'<span class="hurt">看起来越来越难受了</span>':''}<span class="pat ${f<.3?'low':''}" data-pat="${id}"><i style="width:${(f*100).toFixed(1)}%"></i></span><span class="wt" data-wt="${id}">${waitText(id)}</span></span></button>`;
+}
+function waitHTML(){
+  const pend=today().filter(id=>S.P[id].st==='pending');
+  let empty='';
+  if(!S.waiting.length)empty=`<div class="empty">${pend.length?`<p>候诊区暂时没人。</p>${S.cur?'':'<button class="btn" data-act="ff">等下一位病人</button>'}`:'<p>今天的病人都来过了。</p>'}</div>`;
+  return `<h2 class="hd">候诊区 <small>${S.waiting.length} 位</small></h2>${S.waiting.map(noteHTML).join('')}${empty}`;
+}
+function listHTML(c,p){
+  if(S.tab==='r'){
+    const items=[...p.rev.map(r=>({at:r.at,h:`<b>${esc(ITEM[r.id].label)}</b>${fmt(answer(r.id,c))}`})),...p.notes.map(n=>({at:n.at,h:`<b class="wn">病情变化</b>${esc(n.text)}`}))].sort((a,b)=>a.at-b.at);
+    if(!items.length)return '<p class="mut" style="padding:12px 4px">还没有记录。先问诊、体检，再决定做哪些化验。</p>';
+    return `<ol class="rec">${items.map(x=>`<li><time>${hm(x.at)}</time><div>${x.h}</div></li>`).join('')}</ol>`;
+  }
+  const src=S.tab==='h'?HISTORY:S.tab==='p'?EXAMS:TESTS;
+  return src.map(x=>{
+    const it=ITEM[x.id],r=p.rev.find(y=>y.id===x.id);
+    const lab=`<span class="q">${esc(it.label)}${it.sub?`<small>${esc(it.sub)}</small>`:''}</span>`;
+    if(r)return `<div class="row done">${lab}<span class="cost">${hm(r.at)}</span><p class="ans">${fmt(answer(x.id,c))}</p></div>`;
+    const b=it.k==='t'?block(it,c,p):'',t=testTime(it);
+    const cost=b?blockShort(b,it):it.k==='t'?`${yuan(it.cost)} · ${t}分钟`:`${t}分钟`;
+    return `<button class="row ${b?'lock':''}" data-act="do" data-v="${x.id}">${lab}<span class="cost">${esc(cost)}</span></button>`;
+  }).join('');
+}
+function roomHTML(){
+  if(!S.cur)return `<div class="board"><div class="clip"></div><div class="sheet idle"><div>${idleArt}<p>诊室空着。<br>从候诊区点一位病人开始接诊。</p></div></div></div>`;
+  const id=S.cur,c=CASE[id],p=S.P[id];
+  const tabs=[['h','问诊'],['p','体检'],['t','化验影像'],['r',`病历 ${p.rev.length}`]];
+  return `<div class="board"><div class="clip"></div><div class="sheet">
+  <div class="pt"><div class="pic">${animal(c.look)}</div><div><h2>${esc(c.name)} <small>${esc(c.breed)}</small></h2><p>${esc(c.age)} · ${esc(c.sex)} · ${esc(c.weight)}</p><p>主人：${esc(c.owner)}</p><p class="el" id="elapsed">${elapsedText(id)}</p></div></div>
+  <blockquote class="say">“${esc(c.complaint)}”</blockquote>
+  <div class="bud"><span>检查费 ${yuan(p.spent)} / 预算 ${yuan(c.budget)}</span><span class="pat"><i style="width:${(clamp(p.spent/c.budget,0,1)*100).toFixed(1)}%"></i></span></div>
+  <nav class="tabs">${tabs.map(([k,t])=>`<button class="tab ${S.tab===k?'on':''}" data-act="tab" data-v="${k}">${t}</button>`).join('')}</nav>
+  <div class="list">${listHTML(c,p)}</div></div>
+  <div class="act"><button class="btn sm wb" data-act="peek">候诊 ${S.waiting.length}</button><button class="btn sm" data-act="back">请回候诊</button><button class="btn pri grow" data-act="dx">下诊断</button></div></div>`;
+}
+const card=(h)=>`<div class="card" role="dialog" aria-modal="true">${h}</div>`;
+function modalHTML(){
+  const m=S.modal,c=S.cur?CASE[S.cur]:null,p=S.cur?S.P[S.cur]:null;
+  if(m.type==='help')return card(`<h2>怎么玩</h2>${HELP}<div class="btns"><button class="btn pri" data-act="close">${m.first?'开门营业':'知道了'}</button></div>`);
+  if(m.type==='intro'){const own=EQUIP.filter(e=>S.owned[e.id]).map(e=>e.name);return card(`<h2>第${S.day}天</h2><p>今天大约会来 ${today().length} 位病人。</p><p class="mut">${own.length?'已有：'+own.join('、'):'还没有添置任何设备。'}</p><div class="btns"><button class="btn pri" data-act="close">开门营业</button></div>`)}
+  if(m.type==='pause')return card(`<h2>暂停中</h2><p>时钟停了，病人们也在原地等你。</p><p class="mut">回到标题会丢掉今天的进度，之前打烊时的存档还在。</p><div class="btns"><button class="btn" data-act="title">回到标题</button><button class="btn" data-act="help">玩法说明</button><button class="btn pri" data-act="close">继续</button></div>`);
+  if(m.type==='peek')return card(`<h2>候诊区</h2>${S.waiting.length?S.waiting.map(id=>{const w=CASE[id],q=S.P[id],f=clamp(1-q.waited/pat(w),0,1);return `<div class="opt" style="cursor:default"><b>${esc(w.name)}</b> <span class="br">${esc(w.breed)}</span><br>${esc(w.complaint)}${q.hint?'<span class="hurt">看起来越来越难受了</span>':''}<span class="pat ${f<.3?'low':''}" style="margin:6px 0"><i style="width:${(f*100).toFixed(1)}%"></i></span><button class="btn sm" data-act="swap" data-v="${id}">先看这位（${esc(c.name)}回候诊区）</button></div>`}).join('<div style="height:8px"></div>'):'<p class="mut">现在没有人在等。</p>'}<div class="btns"><button class="btn" data-act="close">回诊室</button></div>`);
+  if(m.type==='swap'){const w=CASE[m.v];return card(`<h2>换一位？</h2><p>先请${esc(c.name)}回候诊区，接诊${esc(w.name)}？${esc(c.name)}已经做过的检查都会保留。</p><div class="btns"><button class="btn" data-act="close">继续看${esc(c.name)}</button><button class="btn pri" data-act="swap" data-v="${m.v}">接诊${esc(w.name)}</button></div>`)}
+  if(m.type==='dx')return card(`<h2>下诊断 · ${esc(c.name)}</h2><p class="mut">时钟还在走。确认后不能更改。</p><div class="opts">${p.dxo.map(i=>`<button class="opt ${m.sel===i?'on':''}" data-act="pick" data-v="${i}">${esc(c.dx[i])}</button>`).join('')}<button class="opt ref ${m.sel==='refer'?'on':''}" data-act="pick" data-v="refer">拿不准 / 设备不够，转诊到上级医院</button></div><div class="btns"><button class="btn" data-act="close">再查查</button><button class="btn pri" data-act="okdx" ${m.sel==null?'disabled':''}>确认诊断</button></div>`);
+  if(m.type==='tx')return card(`<span class="stamp ok">诊断正确</span><h2 style="margin-top:14px">${esc(c.dx[0])}</h2><p class="mut">选一个处置方案：</p><div class="opts">${p.txo.map(i=>`<button class="opt ${m.sel===i?'on':''}" data-act="pick" data-v="${i}">${esc(c.tx[i].text)}</button>`).join('')}</div><div class="btns"><button class="btn pri" data-act="oktx" ${m.sel==null?'disabled':''}>就这么办</button></div>`);
+  if(m.type==='result'){
+    const r=m.r,k=CASE[r.id],good=r.kind==='right'&&(r.grade==='best'||r.grade==='ok');
+    const st=r.kind==='refer'?'已转诊':r.kind==='wrong'?'误诊':GRADE[r.grade].t;
+    const best=k.tx.find(t=>t.grade==='best');
+    return card(`<div class="rhead">${animal(k.look,good?'happy':'sick')}<div><span class="stamp ${good||r.kind==='refer'?'ok':''}">${st}</span></div></div>
+    <div class="story">${r.lines.map(l=>`<p>${esc(l)}</p>`).join('')}</div>
+    <div class="ledger"><span>检查费</span><span class="num">${yuan(r.kind==='wrong'||r.grade==='harm'?Math.round(r.test*.5):r.test)}</span><span>治疗费</span><span class="num">${yuan(r.fee)}</span><span class="tot">实收</span><span class="num tot">${yuan(r.money)}</span><span class="tot">口碑</span><span class="num tot">${signed(r.rep)}</span></div>
+    <div class="expl"><h3>病例解析</h3><p><b>诊断：</b>${esc(k.dx[0])}</p><p><b>关键检查：</b>${k.key.map(x=>esc(ITEM[x].label)).join('、')}</p><p><b>最佳处置：</b>${esc(best.text)}</p><p>${esc(k.explain)}</p></div>
+    <div class="btns"><button class="btn pri" data-act="next">送走${esc(k.name)}</button></div>`);
+  }
+  return '';
+}
+function summaryHTML(){
+  const rs=S.results.filter(r=>CASE[r.id].day===S.day);
+  const inc=rs.reduce((a,r)=>a+r.money,0),dr=S.rep-S.log.rep0;
+  return `<div class="page"><div class="paper"><span class="stamp">第${S.day}天 打烊</span><h1>今日日报</h1><p>诊疗收入 ${yuan(inc)} · 房租水电 −${yuan(RENT)} · 口碑 ${signed(dr)}（现在 ${S.rep}）</p>
+  <div class="scroll"><table><thead><tr><th>病例</th><th>结果</th><th class="num">实收</th><th class="num">口碑</th></tr></thead><tbody>${rs.map(r=>{const c=CASE[r.id];return `<tr><td>${esc(c.name)}<br><span class="br">${esc(c.dx[0])}</span></td><td>${tag(r)}</td><td class="num">${yuan(r.money)}</td><td class="num">${signed(r.rep)}</td></tr>`}).join('')}</tbody></table></div>
+  <h2>添置设备</h2><p class="mut">现有资金 ${yuan(S.money)}，设备买了一直能用。</p>
+  <div class="shop">${EQUIP.map(e=>{const o=S.owned[e.id];return `<div class="item ${o?'own':''}"><b>${esc(e.name)}</b><span>${esc(e.desc)}</span><button class="btn sm ${o?'':'pri'}" data-act="buy" data-v="${e.id}" ${o||S.money<e.price?'disabled':''}>${o?'已购置':yuan(e.price)}</button></div>`}).join('')}</div>
+  <div class="btns"><button class="btn pri" data-act="nextday">${S.day<NDAYS?`开始第${S.day+1}天`:'查看最终评价'}</button></div></div></div>`;
+}
+function endHTML(){
+  const R=S.results,right=R.filter(r=>r.kind==='right').length,best=R.filter(r=>r.grade==='best').length,left=R.filter(r=>r.kind==='left').length,inc=R.reduce((a,r)=>a+r.money,0);
+  const g=S.rep>=85?['S','金牌名医','主人们排着队来找你。']:S.rep>=70?['A','口碑诊所','街坊邻居都愿意把毛孩子交给你。']:S.rep>=55?['B','合格的诊所','基本功不错，急症和检查取舍还能更好。']:S.rep>=40?['C','还要多练练','回看下面的病例解析，再来一轮。']:['D','门可罗雀','别灰心，每个病例下面都有解析。'];
+  const all=DAYS.flatMap(d=>d.cases);
+  return `<div class="page"><div class="paper"><div class="grade"><span class="stamp ${S.rep>=55?'ok':''}">${g[0]}</span><div><h1>${g[1]}</h1><p>${g[2]}</p></div></div>
+  <div class="stats"><div class="stat"><b>${S.rep}</b><span>最终口碑</span></div><div class="stat"><b>${right}/${all.length}</b><span>诊断正确</span></div><div class="stat"><b>${best}</b><span>最佳处置</span></div><div class="stat"><b>${left}</b><span>没等到就走了</span></div><div class="stat"><b>${yuan(inc)}</b><span>5天总收入</span></div></div>
+  <h2>病例回顾</h2>${all.map(id=>{const c=CASE[id],r=R.find(x=>x.id===id),b=c.tx.find(t=>t.grade==='best');return `<details><summary><b>${esc(c.name)}</b>（${esc(c.breed)}）${tag(r)}</summary><p><b>诊断：</b>${esc(c.dx[0])}</p><p><b>关键检查：</b>${c.key.map(x=>esc(ITEM[x].label)).join('、')}</p><p><b>最佳处置：</b>${esc(b.text)}</p><p>${esc(c.explain)}</p></details>`}).join('')}
+  <div class="btns"><button class="btn" data-act="title">回到标题</button><button class="btn pri" data-act="again">再来一局</button></div></div></div>`;
+}
+function titleHTML(){
+  const sv=loadSave();
+  return `<main class="title"><div class="cover"><div class="pic">${titleArt()}</div><h1>小爪诊所</h1><p class="sub">硬核兽医经营 · 5天挑战</p><div class="btns col">${sv&&sv.screen==='summary'?`<button class="btn pri" data-act="cont">继续：第${sv.day}天打烊后</button>`:''}${sv&&sv.screen==='end'?'<button class="btn" data-act="cont">查看上次的结局</button>':''}<button class="btn ${sv&&sv.screen==='summary'?'':'pri'}" data-act="new">开始新的5天</button><button class="btn" data-act="help">玩法说明</button></div><p class="fine">病例为教学示例，用药和剂量以执业兽医的判断为准。</p></div></main>`;
+}
+let lastView='',lastModal='';
+function render(){
+  const view=S.screen+'|'+S.cur+'|'+S.day,mv=S.modal?S.modal.type:'',keep={};
+  if(view===lastView)for(const s of ['.sheet','.wait','.page'])keep[s]=$(s)?.scrollTop;
+  if(mv&&mv===lastModal&&view===lastView)keep['.card']=$('.card')?.scrollTop;
+  lastView=view;lastModal=mv;
+  const app=$('#app');
+  if(S.screen==='title')app.innerHTML=titleHTML();
+  else if(S.screen==='clinic')app.innerHTML=barHTML(false)+`<main id="main"><div class="clinic ${S.cur?'busy':''}"><section class="wait">${waitHTML()}</section><section class="room">${roomHTML()}</section></div></main>`;
+  else if(S.screen==='summary')app.innerHTML=barHTML(true)+`<main id="main">${summaryHTML()}</main>`;
+  else app.innerHTML=`<main id="main" style="padding-top:12px">${endHTML()}</main>`;
+  $('#modal').innerHTML=S.modal?modalHTML():'';
+  for(const s in keep){const e=$(s);if(e&&keep[s])e.scrollTop=keep[s]}
+}
+function live(){
+  const ck=$('#ck');if(ck)ck.textContent=hm(S.clock);
+  document.querySelectorAll('[data-pat]').forEach(el=>{const id=el.dataset.pat,f=clamp(1-S.P[id].waited/pat(CASE[id]),0,1);el.firstChild.style.width=(f*100).toFixed(1)+'%';el.classList.toggle('low',f<.3)});
+  document.querySelectorAll('[data-wt]').forEach(el=>el.textContent=waitText(el.dataset.wt));
+  const el=$('#elapsed');if(el&&S.cur)el.textContent=elapsedText(S.cur);
+}
+function toast(t,k=''){
+  const box=$('#toasts');if(!box)return;
+  const d=document.createElement('div');d.className='toast '+k;d.textContent=t;box.appendChild(d);
+  while(box.children.length>3)box.firstChild.remove();
+  setTimeout(()=>d.remove(),k==='time'?1100:3200);
+}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f)f(b.dataset.v)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S&&S.modal&&['help','pause','intro','peek','swap','dx'].includes(S.modal.type))ACT.close()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&S.screen==='clinic'&&!(S.modal&&PAUSING.includes(S.modal.type))){S.modal={type:'pause'};render()}});
+let last=Date.now(),acc=0;
+setInterval(()=>{
+  const now=Date.now(),dt=Math.min(now-last,1000);last=now;
+  if(!S||S.screen!=='clinic'||(S.modal&&PAUSING.includes(S.modal.type))){acc=0;return}
+  acc+=dt;let n=0;while(acc>=SEC*1000){acc-=SEC*1000;n++}
+  if(n)advance(n,true);
+},250);
+try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
+const boot=d=>{S=d&&d.v===1&&d.screen?d:fresh();render()};
+try{window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{})}catch(e){boot({})}
+}
+</script>
+</body>
+</html>
