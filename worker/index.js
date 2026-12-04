@@ -56,6 +56,7 @@ export default {
 
     if ((respHeaders.get("content-type") || "").includes("text/html")) {
       respHeaders.set("cache-control", "public, max-age=60");
+      respHeaders.delete("expires");
     }
 
     const noBody =

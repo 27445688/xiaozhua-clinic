@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>小爪诊所</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
 <style>
 /* VOICE  occasion: a cosy but serious hand-made game for a vet student
    IDEA   a vet's kraft clipboard and patient chart pinned on a mint clinic wall; waiting owners are sticky notes
@@ -94,7 +91,7 @@ em.dn{color:var(--blue)}
 @media(min-width:861px){.wb{display:none}}
 @media(max-width:480px){#bar{gap:6px}.chip{font-size:16px;padding:3px 8px;gap:4px;min-height:36px}.chip svg{width:17px;height:17px}.chip .lb{display:none}}
 @media(max-width:420px){.pt{grid-template-columns:76px minmax(0,1fr)}.pt .pic svg{width:76px;height:76px}.sheet{padding:12px 12px 18px}.tab{font-size:15px}}
-#modal{position:fixed;inset:0;z-index:50;background:rgba(28,40,34,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#modal{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:50;background:rgba(28,40,34,.5);display:flex;align-items:center;justify-content:center;padding:16px}
 #modal:empty{display:none}
 .card{background:var(--paper);border:3px solid var(--ink);border-radius:18px 24px 16px 22px;box-shadow:5px 6px 0 var(--ink);width:min(560px,100%);max-height:100%;overflow:auto;padding:20px}
 .card h2{font:26px/1.2 var(--hand);margin:4px 0 8px}
@@ -149,7 +146,7 @@ details p{margin:6px 0;font-size:15.5px}
 .title{height:100%;overflow:auto;display:grid;place-items:center;padding:20px 14px}
 .cover{background:var(--paper);border:3px solid var(--ink);border-radius:18px 26px 16px 24px;box-shadow:6px 7px 0 rgba(0,0,0,.25);max-width:560px;width:100%;padding:18px 22px 22px;text-align:center}
 .cover .pic svg{width:100%;height:auto;display:block}
-.cover h1{font:clamp(48px,13vw,76px)/1.05 var(--hand);margin:6px 0 2px}
+.cover h1{font:52px/1.05 var(--hand);font:clamp(48px,13vw,76px)/1.05 var(--hand);margin:6px 0 2px}
 .cover .sub{font:20px var(--hand);color:var(--soft);margin:0 0 16px}
 #toasts{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:min(92vw,460px)}
 .toast{background:var(--paper);border:2.5px solid var(--ink);border-radius:12px;padding:7px 14px;font:16px/1.35 var(--hand);box-shadow:3px 3px 0 var(--ink);animation:pop .25s ease-out;text-align:center}
@@ -166,9 +163,17 @@ details p{margin:6px 0;font-size:15.5px}
 <div id="modal"></div>
 <div id="toasts" aria-live="polite"></div>
 <script>
+window.__xzBooted=false;
+window.__xzErr=function(msg){
+  var el=document.querySelector('#app .sub');
+  if(el&&!window.__xzBooted)el.textContent='启动出错：'+msg;
+};
+window.onerror=function(m,s,l){window.__xzErr((m||'JS Error')+(l?' (L'+l+')':''));};
+</script>
+<script>
 // 《小爪诊所》病例与规则数据（单一数据源：游戏和审阅文档都从这里生成）
 
-const HISTORY = [
+var HISTORY = [
   { id: "h_onset", label: "发病多久了？", t: 1 },
   { id: "h_eat", label: "吃喝情况怎么样？", t: 1 },
   { id: "h_gi", label: "有没有呕吐、拉肚子？", t: 1 },
@@ -180,7 +185,7 @@ const HISTORY = [
   { id: "h_repro", label: "绝育了吗？发情情况如何？", t: 1 },
 ];
 
-const EXAMS = [
+var EXAMS = [
   { id: "p_vital", label: "体温·心率·呼吸", t: 2 },
   { id: "p_mm", label: "黏膜·CRT·脱水评估", t: 2 },
   { id: "p_heart", label: "心肺听诊", t: 2 },
@@ -191,7 +196,7 @@ const EXAMS = [
   { id: "p_neuro", label: "神经·步态检查", t: 4 },
 ];
 
-const TESTS = [
+var TESTS = [
   { id: "t_fecal", label: "粪便检查", sub: "直接涂片＋漂浮法", t: 5, cost: 40, eq: null },
   { id: "t_smear", label: "血涂片镜检", sub: "看血细胞形态和血液寄生虫", t: 6, cost: 50, eq: null },
   { id: "t_ear", label: "耳道分泌物镜检", sub: "耳垢加矿物油/染色镜检", t: 4, cost: 40, eq: null },
@@ -206,7 +211,7 @@ const TESTS = [
   { id: "t_us", label: "腹部B超", sub: "", t: 15, cost: 260, eq: "us" },
 ];
 
-const EQUIP = [
+var EQUIP = [
   { id: "cbc", name: "血细胞分析仪", price: 1200, desc: "解锁「血常规」" },
   { id: "ua", name: "尿液分析套装", price: 600, desc: "尿试纸＋折射仪＋离心机，解锁「尿液分析」" },
   { id: "chem", name: "生化分析仪", price: 2400, desc: "解锁「血液生化＋电解质」" },
@@ -216,7 +221,7 @@ const EQUIP = [
   { id: "assist", name: "聘请化验助理", price: 1800, desc: "化验和影像耗时减半" },
 ];
 
-const DEFAULTS = {
+var DEFAULTS = {
   hist: "没太注意，好像跟平时差不多。",
   vital: {
     dog: "T 38.6℃，HR 100次/分，RR 24次/分",
@@ -248,7 +253,7 @@ const DEFAULTS = {
 };
 
 // 每天的出场顺序（arrive 为到店时刻，单位：分钟，540 = 9:00）
-const DAYS = [
+var DAYS = [
   { day: 1, cases: ["c01", "c02"] },
   { day: 2, cases: ["c05", "c03", "c04"] },
   { day: 3, cases: ["c07", "c08", "c06"] },
@@ -256,7 +261,7 @@ const DAYS = [
   { day: 5, cases: ["c14", "c15", "c13", "c12"] },
 ];
 
-const CASES = [
+var CASES = [
   // ───────────── 第1天 ─────────────
   {
     id: "c01", day: 1, arrive: 540,
@@ -856,7 +861,7 @@ const CASES = [
 ];
 
 // 供审阅文档使用：需要主人特别留意的点
-const REVIEW_NOTES = {
+var REVIEW_NOTES = {
   c04: "巴贝斯虫的用药方案（阿托伐醌＋阿奇霉素 / 咪唑苯脲 / 三氮脒）请按你们实际用药习惯核对。",
   c07: "“禁食禁水”被我放在“可接受”档；如果你的教材或带教老师更认可传统禁食方案，可以调到最佳。",
   c09: "GS-441524 在国内的合规性和你们医院的做法可能不同，处置描述可以改成更符合实际的说法。",
@@ -866,12 +871,12 @@ const REVIEW_NOTES = {
 
 </script>
 <script>
-{
+(function(){
 const CASE={},ITEM={},EQ={};
 CASES.forEach(c=>CASE[c.id]=c);
-HISTORY.forEach(x=>ITEM[x.id]={...x,k:'h'});
-EXAMS.forEach(x=>ITEM[x.id]={...x,k:'p'});
-TESTS.forEach(x=>ITEM[x.id]={...x,k:'t'});
+HISTORY.forEach(x=>ITEM[x.id]=Object.assign({},x,{k:'h'}));
+EXAMS.forEach(x=>ITEM[x.id]=Object.assign({},x,{k:'p'}));
+TESTS.forEach(x=>ITEM[x.id]=Object.assign({},x,{k:'t'}));
 EQUIP.forEach(e=>EQ[e.id]=e);
 const SEC=2,RENT=500,KEY='xiaozhua-save-v1',NDAYS=DAYS.length;
 const GRADE={best:{t:'最佳处置',rep:4},ok:{t:'可接受的处置',rep:1},wrong:{t:'处置不当',rep:-3},harm:{t:'有害处置',rep:-8}};
@@ -879,7 +884,7 @@ const PAUSING=['result','help','pause','intro'];
 const INK='#2b2b2b',PINK='#f2a3a8';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=s=>esc(s).replace(/(↑+)/g,'<em class="up">$1</em>').replace(/(↓+)/g,'<em class="dn">$1</em>');
-const hm=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
+const hm=m=>`${Math.floor(m/60)}:${m%60<10?'0':''}${m%60}`;
 const yuan=n=>(n<0?'−¥':'¥')+Math.abs(n).toLocaleString('en-US');
 const signed=n=>n>0?'+'+n:n<0?'−'+(-n):'0';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -908,8 +913,8 @@ function shade(h,f){const n=parseInt(h.slice(1),16);let r=n>>16,g=(n>>8)&255,b=n
 function animal(L,mood='sick',attrs=''){
   const sh=[],ex=L.extra||[],has=k=>ex.includes(k);
   const fur=L.fur,lt=L.light||shade(fur,.55),dk=shade(fur,-.3);
-  const E=(cx,cy,rx,ry,fill,o={})=>sh.push({t:'ellipse',a:`cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"`,fill,...o});
-  const P=(d,fill,o={})=>sh.push({t:'path',a:`d="${d}"`,fill,...o});
+  const E=(cx,cy,rx,ry,fill,o={})=>sh.push(Object.assign({t:'ellipse',a:`cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"`,fill},o));
+  const P=(d,fill,o={})=>sh.push(Object.assign({t:'path',a:`d="${d}"`,fill},o));
   const eyes=(l,r,y)=>{
     if(mood==='happy')P(`M${l-9} ${y+3} Q${l} ${y-7} ${l+9} ${y+3} M${r-9} ${y+3} Q${r} ${y-7} ${r+9} ${y+3}`,null);
     else{P(`M${l-9} ${y} Q${l} ${y+6} ${l+9} ${y} M${r-9} ${y} Q${r} ${y+6} ${r+9} ${y}`,null);P(`M${l-9} ${y-13} L${l+6} ${y-9} M${r+9} ${y-13} L${r-6} ${y-9}`,null,{w:3})}
@@ -1107,7 +1112,7 @@ const ACT={
   okdx(){const m=S.modal;if(m.sel==null)return;S.P[S.cur].dxAt=S.clock;if(m.sel==='refer')finish('refer');else if(m.sel!==0)finish('wrong',m.sel);else{S.modal={type:'tx',sel:null};render()}},
   oktx(){if(S.modal.sel!=null)finish('right',S.modal.sel)},
   next(){S.cur=null;S.modal=null;checkEnd();render()},
-  ff(){const t=today().filter(id=>S.P[id].st==='pending').map(id=>CASE[id].arrive);if(t.length){const n=Math.min(...t)-S.clock;if(n>0)advance(n,false)}},
+  ff(){const t=today().filter(id=>S.P[id].st==='pending').map(id=>CASE[id].arrive);if(t.length){const n=Math.min.apply(null,t)-S.clock;if(n>0)advance(n,false)}},
   buy(id){const e=EQ[id];if(!S.owned[id]&&S.money>=e.price){S.money-=e.price;S.owned[id]=true;toast(`已购置：${e.name}`,'new');save();render()}},
   nextday(){if(S.day>=NDAYS){S.screen='end';save();render()}else{S.day++;startDay()}},
   again(){try{localStorage.removeItem(KEY)}catch(e){}S=fresh();render()}
@@ -1139,7 +1144,7 @@ function waitHTML(){
 }
 function listHTML(c,p){
   if(S.tab==='r'){
-    const items=[...p.rev.map(r=>({at:r.at,h:`<b>${esc(ITEM[r.id].label)}</b>${fmt(answer(r.id,c))}`})),...p.notes.map(n=>({at:n.at,h:`<b class="wn">病情变化</b>${esc(n.text)}`}))].sort((a,b)=>a.at-b.at);
+    const items=p.rev.map(r=>({at:r.at,h:`<b>${esc(ITEM[r.id].label)}</b>${fmt(answer(r.id,c))}`})).concat(p.notes.map(n=>({at:n.at,h:`<b class="wn">病情变化</b>${esc(n.text)}`}))).sort((a,b)=>a.at-b.at);
     if(!items.length)return '<p class="mut" style="padding:12px 4px">还没有记录。先问诊、体检，再决定做哪些化验。</p>';
     return `<ol class="rec">${items.map(x=>`<li><time>${hm(x.at)}</time><div>${x.h}</div></li>`).join('')}</ol>`;
   }
@@ -1199,7 +1204,7 @@ function summaryHTML(){
 function endHTML(){
   const R=S.results,right=R.filter(r=>r.kind==='right').length,best=R.filter(r=>r.grade==='best').length,left=R.filter(r=>r.kind==='left').length,inc=R.reduce((a,r)=>a+r.money,0);
   const g=S.rep>=85?['S','金牌名医','主人们排着队来找你。']:S.rep>=70?['A','口碑诊所','街坊邻居都愿意把毛孩子交给你。']:S.rep>=55?['B','合格的诊所','基本功不错，急症和检查取舍还能更好。']:S.rep>=40?['C','还要多练练','回看下面的病例解析，再来一轮。']:['D','门可罗雀','别灰心，每个病例下面都有解析。'];
-  const all=DAYS.flatMap(d=>d.cases);
+  const all=DAYS.reduce((a,d)=>a.concat(d.cases),[]);
   return `<div class="page"><div class="paper"><div class="grade"><span class="stamp ${S.rep>=55?'ok':''}">${g[0]}</span><div><h1>${g[1]}</h1><p>${g[2]}</p></div></div>
   <div class="stats"><div class="stat"><b>${S.rep}</b><span>最终口碑</span></div><div class="stat"><b>${right}/${all.length}</b><span>诊断正确</span></div><div class="stat"><b>${best}</b><span>最佳处置</span></div><div class="stat"><b>${left}</b><span>没等到就走了</span></div><div class="stat"><b>${yuan(inc)}</b><span>5天总收入</span></div></div>
   <h2>病例回顾</h2>${all.map(id=>{const c=CASE[id],r=R.find(x=>x.id===id),b=c.tx.find(t=>t.grade==='best');return `<details><summary><b>${esc(c.name)}</b>（${esc(c.breed)}）${tag(r)}</summary><p><b>诊断：</b>${esc(c.dx[0])}</p><p><b>关键检查：</b>${c.key.map(x=>esc(ITEM[x].label)).join('、')}</p><p><b>最佳处置：</b>${esc(b.text)}</p><p>${esc(c.explain)}</p></details>`}).join('')}
@@ -1212,8 +1217,8 @@ function titleHTML(){
 let lastView='',lastModal='';
 function render(){
   const view=S.screen+'|'+S.cur+'|'+S.day,mv=S.modal?S.modal.type:'',keep={};
-  if(view===lastView)for(const s of ['.sheet','.wait','.page'])keep[s]=$(s)?.scrollTop;
-  if(mv&&mv===lastModal&&view===lastView)keep['.card']=$('.card')?.scrollTop;
+  if(view===lastView)for(const s of ['.sheet','.wait','.page']){const el=$(s);keep[s]=el?el.scrollTop:undefined}
+  if(mv&&mv===lastModal&&view===lastView){const el=$('.card');keep['.card']=el?el.scrollTop:undefined}
   lastView=view;lastModal=mv;
   const app=$('#app');
   if(S.screen==='title')app.innerHTML=titleHTML();
@@ -1225,8 +1230,8 @@ function render(){
 }
 function live(){
   const ck=$('#ck');if(ck)ck.textContent=hm(S.clock);
-  document.querySelectorAll('[data-pat]').forEach(el=>{const id=el.dataset.pat,f=clamp(1-S.P[id].waited/pat(CASE[id]),0,1);el.firstChild.style.width=(f*100).toFixed(1)+'%';el.classList.toggle('low',f<.3)});
-  document.querySelectorAll('[data-wt]').forEach(el=>el.textContent=waitText(el.dataset.wt));
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pat]'),el=>{const id=el.dataset.pat,f=clamp(1-S.P[id].waited/pat(CASE[id]),0,1);el.firstChild.style.width=(f*100).toFixed(1)+'%';el.classList.toggle('low',f<.3)});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-wt]'),el=>el.textContent=waitText(el.dataset.wt));
   const el=$('#elapsed');if(el&&S.cur)el.textContent=elapsedText(S.cur);
 }
 function toast(t,k=''){
@@ -1246,9 +1251,26 @@ setInterval(()=>{
   acc+=dt;let n=0;while(acc>=SEC*1000){acc-=SEC*1000;n++}
   if(n)advance(n,true);
 },250);
-try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
-const boot=d=>{S=d&&d.v===1&&d.screen?d:fresh();render()};
-try{window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{})}catch(e){boot({})}
+try{if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>S)}catch(e){}
+const boot=d=>{S=d&&d.v===1&&d.screen?d:fresh();render();window.__xzBooted=true};
+try{
+  if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);
+  else boot((window.claude&&window.claude.hot&&window.claude.hot.data)!=null?window.claude.hot.data:{});
+}catch(e){
+  try{boot({})}catch(e2){if(window.__xzErr)window.__xzErr(e2&&e2.message?e2.message:String(e2))}
+}
+try{
+  const fl=document.createElement('link');
+  fl.rel='stylesheet';
+  fl.href='https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=ZCOOL+KuaiLe&display=swap';
+  document.head.appendChild(fl);
+}catch(e){}
+})();
+</script>
+<script>
+if(!window.__xzBooted){
+  var el=document.querySelector('#app .sub');
+  if(el&&el.textContent.indexOf('启动出错')===-1)el.textContent='脚本未能启动，请刷新页面或更换浏览器重试';
 }
 </script>
 </body>
