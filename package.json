@@ -1,0 +1,25 @@
+{
+  "name": "xiaozhua-clinic",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "《小爪诊所》手绘风硬核兽医临床推理与诊所经营网页游戏",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "validate:cases": "vitest run src/__tests__/cases.test.ts",
+    "export:review": "npx tsx scripts/export-review.ts",
+    "cf:dev": "npm run build && wrangler dev",
+    "cf:deploy": "npm run build && wrangler deploy",
+    "cf:dry-run": "npm run build && wrangler deploy --dry-run"
+  },
+  "devDependencies": {
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.1",
+    "vitest": "^4.0.18",
+    "wrangler": "^4.70.0"
+  }
+}
